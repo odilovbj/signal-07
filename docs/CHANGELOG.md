@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.3.1 — "Clear Readout"
+
+A layout-only polish pass before judging.
+
+### Changed
+- Title save record moved to the open top-left strip; it no longer crosses the
+  logo, subtitle, tagline, station art or bottom controls.
+- Title menu shifted up, transmission button enlarged and given clean line
+  spacing; audio hint moved into its own right-side line.
+- Transmission Mode footer rebuilt as two distinct rows: large click targets
+  (`NOTES / PREV / NEXT / EXIT`) and a separate keyboard-help row.
+- Presentation gaps and overlays tightened for scene readability.
+- Version/cache key bumped to 3.3.1.
+
+No gameplay or save changes.
+
 ## 3.3.0 — "Live Transmission"
 
 The interactive presentation pass.

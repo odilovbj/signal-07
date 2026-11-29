@@ -62,7 +62,7 @@ export class TitleScene {
     this.introT = 0;
     this.menu = new Menu(this._items(), { initial: this.saveExists ? 1 : 0 });
     this.menuIndex = 0;
-    this.transmissionRect = { x: 18, y: 183, w: 214, h: 17 };
+    this.transmissionRect = { x: 18, y: 180, w: 214, h: 20 };
   }
 
   _items() {
@@ -451,7 +451,7 @@ export class TitleScene {
 
   _drawMenu(ctx, app) {
     const x = 34;
-    const y = 112;
+    const y = 108;
     const w = 150;
     const h = 14 + this.menu.items.length * 12 + 2;
     px(ctx, x - 10, y - 18, w, h, withAlpha(C.ink, 0.72));
@@ -477,10 +477,10 @@ export class TitleScene {
     px(ctx, r.x, r.y, r.w, 1, hover ? C.cyanBright : withAlpha(C.teal, 0.55));
     px(ctx, r.x, r.y, 2, r.h, hover ? C.cyanBright : C.cyan);
     font.draw(ctx, '▶ TRANSMISSION MODE', r.x + 8, r.y + 2, { color: hover ? C.white : C.amberLite });
-    font.draw(ctx, 'EXPERIENCE SIGNAL 07 · 3-MIN', r.x + 8, r.y + 9, { color: hover ? C.cyan : C.steelLite });
+    font.draw(ctx, 'EXPERIENCE SIGNAL 07 · 3-MIN', r.x + 8, r.y + 11, { color: hover ? C.cyan : C.steelLite });
     for (let i = 0; i < 5; i++) {
       const h = 2 + Math.round(Math.abs(Math.sin(this.time * 2.4 + i * 0.8)) * 7);
-      px(ctx, r.x + r.w - 24 + i * 4, r.y + r.h - 2 - h, 2, h, withAlpha(i % 2 ? C.tealLite : C.amber, 0.55 + pulse * 0.35));
+      px(ctx, r.x + r.w - 24 + i * 4, r.y + r.h - 3 - h, 2, h, withAlpha(i % 2 ? C.tealLite : C.amber, 0.55 + pulse * 0.35));
     }
     if (hover) px(ctx, r.x + r.w - 3, r.y + 3, 1, r.h - 6, C.cyanBright);
   }
@@ -488,11 +488,11 @@ export class TitleScene {
   _drawFooter(ctx, app) {
     font.draw(ctx, `v${app.version}`, 368, 202, { color: C.slate2, align: 'right' });
     if (this.saveSummary && this.saveExists) {
-      font.draw(ctx, 'RECORD · ' + this.saveSummary, 368, 72, { color: withAlpha(C.steelLite, 0.7), align: 'right' });
+      font.draw(ctx, 'RECORD · ' + this.saveSummary, 20, 12, { color: withAlpha(C.steelLite, 0.7) });
     }
     if (!this.unlocked) {
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 2);
-      font.draw(ctx, 'PRESS ANY KEY FOR AUDIO', 368, 178, {
+      font.draw(ctx, 'PRESS ANY KEY FOR AUDIO', 368, 168, {
         color: withAlpha(C.cyan, 0.55 + pulse * 0.45),
         align: 'right',
       });

@@ -106,10 +106,10 @@ export class TransmissionScene {
     this.demo = null;
     this.pip = new Pip(0, 0);
     this.pip.setMood('curious');
-    this.nextRect = { x: 286, y: 198, w: 44, h: 13 };
-    this.prevRect = { x: 240, y: 198, w: 42, h: 13 };
-    this.exitRect = { x: 338, y: 198, w: 38, h: 13 };
-    this.notesRect = { x: 198, y: 198, w: 38, h: 13 };
+    this.nextRect = { x: 266, y: 191, w: 46, h: 13 };
+    this.prevRect = { x: 218, y: 191, w: 42, h: 13 };
+    this.exitRect = { x: 322, y: 191, w: 44, h: 13 };
+    this.notesRect = { x: 172, y: 191, w: 40, h: 13 };
     for (const [key, src] of Object.entries(MEDIA)) {
       const img = new Image();
       img.src = src;
@@ -292,19 +292,19 @@ export class TransmissionScene {
     font.draw(ctx, 'TRANSMISSION MODE', 16, 6, { color: C.cyan });
     font.draw(ctx, `SCENE 0${this.index + 1} / 06`, 368, 6, { color: C.steelLite, align: 'right' });
 
-    px(ctx, 0, 196, 384, 20, withAlpha(C.ink, 0.9));
-    hline(ctx, 0, 196, 384, withAlpha(C.teal, 0.28));
+    px(ctx, 0, 190, 384, 26, withAlpha(C.ink, 0.9));
+    hline(ctx, 0, 190, 384, withAlpha(C.teal, 0.28));
     for (let i = 0; i < SCENES.length; i++) {
       const active = i === this.index;
-      px(ctx, 16 + i * 14, 202, 10, 2, active ? C.cyanBright : withAlpha(C.slate, 0.7));
+      px(ctx, 16 + i * 14, 196, 10, 2, active ? C.cyanBright : withAlpha(C.slate, 0.7));
     }
-    font.draw(ctx, this.auto ? 'AUTO' : 'MANUAL', 112, 200, { color: this.auto ? C.tealLite : C.slate2 });
-    font.draw(ctx, this.muted ? 'MUTED' : 'AUDIO', 154, 200, { color: this.muted ? C.rose : C.slate2 });
-    font.draw(ctx, 'PREV', 250, 200, { color: this.index > 0 ? C.mist : C.slate2, align: 'center' });
-    font.draw(ctx, 'NOTES', 217, 200, { color: this.notes ? C.amberLite : C.steelLite, align: 'center' });
-    font.draw(ctx, 'NEXT', 308, 200, { color: C.mist, align: 'center' });
-    font.draw(ctx, 'EXIT', 357, 200, { color: C.amberLite, align: 'center' });
-    font.draw(ctx, '←→ SCENES   O AUTO   N NOTES   M MUTE   R RESTART   ESC EXIT', 192, 207, {
+    font.draw(ctx, this.auto ? 'AUTO' : 'MANUAL', 96, 193, { color: this.auto ? C.tealLite : C.slate2 });
+    font.draw(ctx, this.muted ? 'MUTED' : 'AUDIO', 136, 193, { color: this.muted ? C.rose : C.slate2 });
+    font.draw(ctx, 'NOTES', 190, 193, { color: this.notes ? C.amberLite : C.steelLite, align: 'center' });
+    font.draw(ctx, 'PREV', 239, 193, { color: this.index > 0 ? C.mist : C.slate2, align: 'center' });
+    font.draw(ctx, 'NEXT', 288, 193, { color: C.mist, align: 'center' });
+    font.draw(ctx, 'EXIT', 344, 193, { color: C.amberLite, align: 'center' });
+    font.draw(ctx, '←→ SCENES   R RESTART   F FULLSCREEN   ESC EXIT', 192, 205, {
       color: C.slate2,
       align: 'center',
     });
