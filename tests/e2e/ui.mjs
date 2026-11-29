@@ -161,6 +161,11 @@ check('controls page opens', scene === 'InfoScene', scene);
 await shot('32-controls');
 await press('Escape');
 await wait(600);
+await page.waitForFunction(
+  () => window.__SIGNAL07__?.scene?.constructor?.name === 'TitleScene',
+  null,
+  { timeout: 8000 }
+);
 
 // Start a new game.
 await gotoMenu('NEW INVESTIGATION');
