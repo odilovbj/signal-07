@@ -1,6 +1,30 @@
 # Changelog
 
+## 3.3.0 — "Live Transmission"
+
+The interactive presentation pass.
+
+### Added
+- **Playable scene 4 demo**: press `E` in the gameplay scene to launch the actual
+  L-07 pulse-survey mechanic inside Transmission Mode. Sweep, filter, lock three
+  peaks, use hints, then return to the presentation with `Esc`. It never touches
+  the story save.
+- A clear `LIVE PLAYABLE DEMO · ACTUAL GAME MECHANIC` banner and a prominent
+  `E · PLAY LIVE SIGNAL DEMO` prompt.
+- Presentation tests now cover six scenes, presenter notes, entering/exiting the
+  live demo and returning to title.
+
+### Changed
+- The title footer was re-laid out: save record moved above the menu, audio hint
+  to the right, transmission button given its own clear row. No more overlapping
+  text.
+- Version bumped to 3.3.0 and cache key updated.
+- UI suite expanded to 35 checks.
+
+All suites green: 36 unit, 35 UI, 19 playthrough, 13 network, static check.
+
 ## 3.2.0 — "Transmission Mode"
+
 
 The live judge-facing presentation sprint.
 
@@ -87,7 +111,7 @@ investigations, research progression, remote records and persistent achievements
 - Network-map statistics and scanner prompt no longer overlap.
 - Contract transmission IDs use a stable seeded tag rather than an empty suffix.
 
-All suites green: 36 unit, 32 UI, 19 playthrough, 13 network, static check.
+All suites green: 36 unit, 26 UI, 19 playthrough, 13 network, static check.
 
 
 ## 1.2.0 — "Signal Memory"

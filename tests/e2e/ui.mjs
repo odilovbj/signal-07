@@ -87,7 +87,28 @@ presentation = await page.evaluate(() => {
 });
 check('transmission scenes and presenter notes work', presentation.index === 1 && presentation.notes === true, JSON.stringify(presentation));
 await page.keyboard.press('KeyN');
-for (let i = 0; i < 4; i++) {
+await page.keyboard.press('ArrowRight');
+await wait(150);
+await page.keyboard.press('ArrowRight');
+await wait(150);
+presentation = await page.evaluate(() => window.__SIGNAL07__?.scene?.index ?? -1);
+check('gameplay presentation scene reached', presentation === 3, String(presentation));
+await page.keyboard.press('KeyE');
+await wait(600);
+const demo = await page.evaluate(() => {
+  const s = window.__SIGNAL07__?.scene;
+  return { scene: s?.constructor?.name, demo: s?.demo?.constructor?.name || null };
+});
+check('live signal demo opens', demo.demo === 'PulsePuzzle', JSON.stringify(demo));
+await shot('30a-transmission-demo');
+await page.keyboard.press('Escape');
+await wait(250);
+presentation = await page.evaluate(() => {
+  const s = window.__SIGNAL07__?.scene;
+  return { index: s?.index ?? -1, demo: !!s?.demo };
+});
+check('demo exits back to presentation', presentation.index === 3 && presentation.demo === false, JSON.stringify(presentation));
+for (let i = 0; i < 2; i++) {
   await page.keyboard.press('ArrowRight');
   await wait(120);
 }

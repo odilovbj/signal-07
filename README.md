@@ -6,8 +6,9 @@ damaged biological signals, and discover what "THE SILENCE" really was.
 
 **Find the signal. Restore the truth.**
 
-**v3.2 "Transmission Mode" update:** a three-minute in-engine presentation from
-the title screen, plus the v3.0 Lumen Network expansion.
+**v3.3 "Live Transmission" update:** the title screen now has a clean
+TRANSMISSION MODE control and the presentation includes a playable signal-survey
+demo, alongside the v3.0 Lumen Network expansion.
 
 
 ![SIGNAL 07 title screen](docs/media/title.png)
@@ -103,6 +104,8 @@ story progress.
 
 - `T` or click the title button to start.
 - `←` / `→` or `Space` to change scenes.
+- In scene 4, press `E` to play the actual live L-07 signal survey. `Esc` exits
+  the demo back to the presentation.
 - `N` presenter notes (hidden by default).
 - `O` auto-advance toggle.
 - `M` mute, `F` fullscreen, `R` restart from scene 1.
@@ -165,7 +168,7 @@ docs/                      design, elevation plan, architecture, QA, changelog, 
 ```bash
 npm test             # 36 unit tests (Node)
 npm run check        # syntax + import + asset checks
-npm run test:e2e     # 32 UI + 19 playthrough + 13 network checks in Chromium
+npm run test:e2e     # 35 UI + 19 playthrough + 13 network checks in Chromium
 
 npm run test:e2e:ui  # UI flows only
 npm run test:e2e:network  # travel, jobs, rewards and persistence

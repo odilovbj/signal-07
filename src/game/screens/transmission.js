@@ -5,6 +5,7 @@ import { C, withAlpha } from '../../art/palette.js';
 import { px, hline, vline, circleRing, radialLight } from '../../art/pixel.js';
 import { font } from '../../art/font.js';
 import { Pip } from '../pip.js';
+import { PulsePuzzle } from '../puzzles/pulse.js';
 
 const SCENES = [
   {
@@ -50,6 +51,7 @@ const SCENES = [
       'DEMO · 1:10–2:05',
       'Say: "Players do not simply read about mysterious signals. They investigate them, identify patterns, recover information, and interact with the research environment."',
       'Show movement, a real interaction, the L-07 pulse survey, PIP guidance, and the First Resonance transmission.',
+      'Press E in this scene to launch the live playable signal demo.',
       'If you have a prepared save, continue live. Otherwise this capture sequence is the reliable fallback.',
     ],
   },
@@ -101,6 +103,7 @@ export class TransmissionScene {
     this.muted = false;
     this.leaving = false;
     this.images = {};
+    this.demo = null;
     this.pip = new Pip(0, 0);
     this.pip.setMood('curious');
     this.nextRect = { x: 286, y: 198, w: 44, h: 13 };
@@ -155,8 +158,41 @@ export class TransmissionScene {
     this.app.applyFullscreen(!document.fullscreenElement);
   }
 
+  _startDemo(app) {
+    this.demo = new PulsePuzzle(app, {
+      title: 'TRANSMISSION MODE · LIVE DEMO',
+      subtitle: 'REAL GAME MECHANIC · L-07 SIGNAL SURVEY',
+      help: '[←→] SWEEP   [SPACE] FILTER   [E] LOCK   [R] CLEAR',
+      hintText: 'Sweep the gate onto a burst, then lock three peaks with equal spacing. This is the actual L-07 survey mechanic.',
+      hintText2: 'Space engages the noise filter. Each burst has a stable centre; E locks the peak under the gate.',
+      hintText3: 'The bursts are evenly spaced. Lock three, and the presentation will show the restored pattern.',
+      seed: 0x5eed07,
+      period: 44,
+      bursts: 4,
+      first: 30,
+      targetLocks: 3,
+      filter: true,
+    });
+    app.audio.sfx('terminal');
+    app.audio.sfx('scan', { delay: 0.08, volume: 0.6 });
+  }
+
   update(dt, app, blocked) {
     if (blocked) return;
+    if (this.demo) {
+      if (app.input.wasPressed('cancel')) {
+        this.demo = null;
+        app.audio.sfx('ui_back');
+        return;
+      }
+      if (app.input.wasPressed('hint')) this.demo.showHint?.();
+      this.demo.update(dt, app.input, app.audio, app.settings);
+      if (this.demo?.solved && this.demo.solveT > 2.4) {
+        this.demo = null;
+        app.audio.sfx('discovery', { volume: 0.5 });
+      }
+      return;
+    }
     this.total += dt;
     this.sceneT += dt;
     if (this.auto && this.sceneT >= SCENES[this.index].duration) {
@@ -164,6 +200,10 @@ export class TransmissionScene {
       else this.auto = false;
     }
     if (app.input.wasPressed('cancel')) return this.back();
+    if (this.index === 3 && app.input.wasPressed('interact')) {
+      this._startDemo(app);
+      return;
+    }
     if (app.input.wasPressed('right') || app.input.wasPressed('advance')) this.go(1, app);
     if (app.input.wasPressed('left')) this.go(-1, app);
     if (app.input.wasPressed('notes')) this.notes = !this.notes;
@@ -188,6 +228,14 @@ export class TransmissionScene {
   }
 
   draw(ctx, app) {
+    if (this.demo) {
+      this.demo.draw(ctx);
+      this.demo.drawHint?.(ctx);
+      px(ctx, 0, 0, 384, 12, withAlpha(C.ink, 0.86));
+      font.draw(ctx, 'LIVE PLAYABLE DEMO · ACTUAL GAME MECHANIC', 12, 2, { color: C.cyanBright });
+      font.draw(ctx, 'ESC · EXIT DEMO', 372, 2, { color: C.amberLite, align: 'right' });
+      return;
+    }
     const scene = SCENES[this.index];
     this._drawBackdrop(ctx);
     if (scene.id === 'incoming') this._drawIncoming(ctx);
@@ -385,6 +433,10 @@ export class TransmissionScene {
     this._panel(ctx, 20, 156, 214, 28, C.teal);
     font.draw(ctx, frame.label, 28, 162, { color: C.cyanBright, maxWidth: 198 });
     font.draw(ctx, frame.sub, 28, 174, { color: C.steelLite, maxWidth: 198 });
+    const promptPulse = 0.55 + 0.45 * Math.sin(this.sceneT * 4);
+    px(ctx, 20, 134, 196, 16, withAlpha(C.ink, 0.86));
+    px(ctx, 20, 134, 2, 16, withAlpha(C.amber, promptPulse));
+    font.draw(ctx, 'E · PLAY LIVE SIGNAL DEMO', 27, 138, { color: C.amberLite });
     font.draw(ctx, 'ACTUAL GAME CAPTURE', 360, 184, { color: C.amberLite, align: 'right' });
     font.draw(ctx, 'NO SIMULATED FOOTAGE', 360, 174, { color: C.slate2, align: 'right' });
   }

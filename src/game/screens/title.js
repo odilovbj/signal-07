@@ -62,7 +62,7 @@ export class TitleScene {
     this.introT = 0;
     this.menu = new Menu(this._items(), { initial: this.saveExists ? 1 : 0 });
     this.menuIndex = 0;
-    this.transmissionRect = { x: 18, y: 184, w: 214, h: 16 };
+    this.transmissionRect = { x: 18, y: 183, w: 214, h: 17 };
   }
 
   _items() {
@@ -476,8 +476,8 @@ export class TitleScene {
     px(ctx, r.x, r.y, r.w, r.h, withAlpha(hover ? C.navy2 : C.ink, 0.94));
     px(ctx, r.x, r.y, r.w, 1, hover ? C.cyanBright : withAlpha(C.teal, 0.55));
     px(ctx, r.x, r.y, 2, r.h, hover ? C.cyanBright : C.cyan);
-    font.draw(ctx, '▶ TRANSMISSION MODE', r.x + 8, r.y + 3, { color: hover ? C.white : C.amberLite });
-    font.draw(ctx, 'EXPERIENCE SIGNAL 07 · 3-MIN', r.x + 8, r.y + 10, { color: hover ? C.cyan : C.steelLite });
+    font.draw(ctx, '▶ TRANSMISSION MODE', r.x + 8, r.y + 2, { color: hover ? C.white : C.amberLite });
+    font.draw(ctx, 'EXPERIENCE SIGNAL 07 · 3-MIN', r.x + 8, r.y + 9, { color: hover ? C.cyan : C.steelLite });
     for (let i = 0; i < 5; i++) {
       const h = 2 + Math.round(Math.abs(Math.sin(this.time * 2.4 + i * 0.8)) * 7);
       px(ctx, r.x + r.w - 24 + i * 4, r.y + r.h - 2 - h, 2, h, withAlpha(i % 2 ? C.tealLite : C.amber, 0.55 + pulse * 0.35));
@@ -488,12 +488,13 @@ export class TitleScene {
   _drawFooter(ctx, app) {
     font.draw(ctx, `v${app.version}`, 368, 202, { color: C.slate2, align: 'right' });
     if (this.saveSummary && this.saveExists) {
-      font.draw(ctx, 'RECORD · ' + this.saveSummary, 368, 190, { color: withAlpha(C.steelLite, 0.7), align: 'right' });
+      font.draw(ctx, 'RECORD · ' + this.saveSummary, 368, 72, { color: withAlpha(C.steelLite, 0.7), align: 'right' });
     }
     if (!this.unlocked) {
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 2);
-      font.draw(ctx, 'PRESS ANY KEY FOR AUDIO', 240, 202, {
+      font.draw(ctx, 'PRESS ANY KEY FOR AUDIO', 368, 178, {
         color: withAlpha(C.cyan, 0.55 + pulse * 0.45),
+        align: 'right',
       });
     } else {
       font.draw(ctx, 'AN ORIGINAL PIXEL MYSTERY', 20, 202, { color: C.slate2 });
