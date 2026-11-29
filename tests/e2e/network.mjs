@@ -75,6 +75,12 @@ await page.reload({ waitUntil: 'networkidle' });
 await wait(900);
 await page.keyboard.press('Enter');
 await wait(1400);
+await page.waitForFunction(
+  () => window.__SIGNAL07__?.scene?.constructor?.name === 'GameScene',
+  null,
+  { timeout: 12000 }
+);
+await wait(300);
 await dismiss();
 await page.keyboard.press('Tab');
 await wait(300);
