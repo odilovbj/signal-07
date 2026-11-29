@@ -152,17 +152,34 @@ async function solveRhythm() {
 }
 
 await page.goto(`${BASE}?qa`, { waitUntil: 'networkidle' });
-await wait(1000);
+await page.waitForFunction(
+  () => window.__SIGNAL07__?.scene?.constructor?.name === 'TitleScene',
+  null,
+  { timeout: 20000 }
+);
+await wait(700);
 await page.keyboard.press('Enter');
-await wait(1300);
+await page.waitForFunction(
+  () => window.__SIGNAL07__?.scene?.constructor?.name === 'GameScene',
+  null,
+  { timeout: 20000 }
+);
 await dismissDialogue();
+await page.waitForFunction(() => !!window.__SIGNAL07__?.scene?.save?.flags?.intro_done, null, {
+  timeout: 20000,
+});
 let s = await state();
 check('new game enters airlock', s?.room === 'airlock' && s?.flags?.includes('intro_done'), JSON.stringify(s?.flags));
 
 await page.keyboard.down('KeyW');
-await wait(2300);
-await page.keyboard.up('KeyW');
-await wait(900);
+try {
+  await page.waitForFunction(() => window.__SIGNAL07__?.scene?.room?.id === 'ops', null, {
+    timeout: 12000,
+  });
+} finally {
+  await page.keyboard.up('KeyW');
+}
+await wait(800);
 await dismissDialogue();
 s = await state();
 check('airlock -> ops (walking)', s?.room === 'ops', s?.room);

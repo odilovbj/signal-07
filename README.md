@@ -22,6 +22,9 @@ npm start
 # open http://localhost:4173
 ```
 
+The live build is hosted on GitHub Pages from the `main` branch root. Every push
+to `main` rebuilds it; `.nojekyll` keeps the ES module layout untouched.
+
 
 No build step, no runtime dependencies. Serving over HTTP is required because the
 game is built from ES modules. Any static file server works. The game is designed
