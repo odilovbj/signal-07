@@ -13,10 +13,15 @@ signals, the cinematic First Resonance restoration, and three-tier PIP hints.
 
 ## Play
 
+**Play online:** [odilovbj.github.io/signal-07](https://odilovbj.github.io/signal-07/)
+
+Or run locally:
+
 ```bash
 npm start
 # open http://localhost:4173
 ```
+
 
 No build step, no runtime dependencies. Serving over HTTP is required because the
 game is built from ES modules. Any static file server works. The game is designed
