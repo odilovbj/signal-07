@@ -21,7 +21,8 @@ and the first restoration finally says something back.
 - **“ASK PIP”** replaces the generic hint label in the HUD footer, and every live
   puzzle terminal shows `[H] ASK PIP` in its chrome.
 
-- Four unit tests for signal-memory derivation and two new e2e checks.
+- Four unit tests for signal-memory derivation and three new e2e checks.
+
 
 
 ### Changed
