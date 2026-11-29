@@ -6,9 +6,9 @@ damaged biological signals, and discover what "THE SILENCE" really was.
 
 **Find the signal. Restore the truth.**
 
-**v3.3 "Live Transmission" update:** the title screen now has a clean
-TRANSMISSION MODE control and the presentation includes a playable signal-survey
-demo, alongside the v3.0 Lumen Network expansion.
+**v3.4 "PIP Alive" update:** PIP now speaks in a synthesized robotic voice,
+annotates its mood above the world, and uses expressive eye/brow/fin animation.
+Transmission Mode and the v3.0 Lumen Network expansion remain included.
 
 
 ![SIGNAL 07 title screen](docs/media/title.png)
@@ -85,8 +85,9 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
   visible `HINT n/3` indicator.
 - **A connected network** of eight hand-authored rooms: the six Station 07 decks
   plus the remote Biosphere and Observatory.
-- **PIP**, a floating companion with mood states, contextual hints, reactions,
-  and dialogue — never a chatbot, always an in-world character.
+- **PIP**, a floating companion with mood states, a synthesized robotic voice,
+  world-space mood annotations, expressive eye/brow/fin reactions, contextual
+  hints and dialogue — never a chatbot, always an in-world character.
 - **An evidence archive** of nine records, a station map, signal memory, research
   archive and objective tracking in one field journal.
 - **Versioned autosave** with corrupted-save handling and a working Continue.

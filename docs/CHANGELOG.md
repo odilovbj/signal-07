@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.4.0 — "PIP Alive"
+
+The companion-performance pass.
+
+### Added
+- **Synthesized PIP voice** during typewriter dialogue: a low square-wave
+  vocoder blip with a band-pass formant, per-syllable pitch steps and tiny digital
+  consonant clicks. Pitch changes by mood; respects SFX volume and mute.
+- **In-world PIP annotations**: a compact `PIP · CURIOUS/THINKING/CONCERNED/...`
+  status tag above PIP with a speech tail and animated speaking waveform.
+- **Emotion animation**: mood-specific eyes and brows for curious, thinking,
+  surprised, worried and happy states; head tilt, faster fin motion while
+  speaking and side sound-wave ticks.
+- Floating question/exclamation marks, worry pixels and pixel musical notes above
+  PIP during reactions.
+- PIP annotations hide during mission banners, room cards and menus to prevent
+  UI collisions.
+
+### Changed
+- Dialogue speaker type sounds are replaced by PIP voice chirps for PIP lines;
+  other speakers retain terminal typing.
+- Version bumped to 3.4.0.
+
+No save or gameplay changes.
+
 ## 3.3.3 — "Native Capture"
 
 The final presentation-clarity pass.

@@ -95,7 +95,8 @@ export class Pip {
   draw(ctx, cam, reducedMotion = false) {
     if (!this.visible) return;
     const m = MOODS[this.mood] || MOODS.idle;
-    const bx = Math.round(this.x - cam.x);
+    const tilt = reducedMotion ? 0 : this.mood === 'curious' ? 1 : this.mood === 'worry' ? -1 : 0;
+    const bx = Math.round(this.x - cam.x + tilt);
     const bob = reducedMotion ? 0 : Math.sin(this.phase * m.bob * 1.8) * 1.5;
     const by = Math.round(this.y - cam.y + bob);
 
@@ -115,7 +116,7 @@ export class Pip {
     px(ctx, bx, by - 13, 1, 1, Math.sin(this.phase * 3.1) > 0.1 ? m.eye : C.slate2);
 
     for (const s of [-1, 1]) {
-      const flap = reducedMotion ? 0 : Math.round(Math.sin(this.phase * 4 + (s > 0 ? 0 : 1.4)) * 1);
+      const flap = reducedMotion ? 0 : Math.round(Math.sin(this.phase * (this.speaking ? 8 : 4) + (s > 0 ? 0 : 1.4)) * 1);
       px(ctx, bx + s * 9, by - 1 + flap, 2, 4, C.steel);
       px(ctx, bx + s * 9, by - 1 + flap, 1, 1, C.steelLite);
       px(ctx, bx + s * 8, by + 2 + flap, 1, 1, m.ring);
@@ -139,15 +140,45 @@ export class Pip {
       px(ctx, bx - 1, by - 1, 2, 1, eyeColor);
       px(ctx, bx + 1, by - 1, 1, 1, eyeColor);
       px(ctx, bx + 2, by, 1, 1, eyeColor);
+      px(ctx, bx - 4, by + 3, 1, 1, withAlpha(C.greenLite, 0.7));
+      px(ctx, bx + 4, by + 2, 1, 1, withAlpha(C.greenLite, 0.6));
     } else if (this.mood === 'worry') {
       px(ctx, bx - 3, by - 1, 2, 1, eyeColor);
       px(ctx, bx + 2, by - 1, 2, 1, eyeColor);
+      px(ctx, bx - 5, by - 3, 2, 1, withAlpha(C.violetLite, 0.65));
+      px(ctx, bx + 4, by - 3, 2, 1, withAlpha(C.violetLite, 0.65));
+      px(ctx, bx + 5, by + 3, 1, 2, withAlpha(C.cyan, 0.45));
+    } else if (this.mood === 'surprise') {
+      px(ctx, bx - 4, by - 2, 8, 4, C.ink);
+      px(ctx, bx - 3, by - 1, 6, 3, eyeColor);
+      px(ctx, bx - 2, by - 1, 2, 2, C.white);
+      px(ctx, bx + 2, by - 1, 1, 1, withAlpha(C.white, 0.7));
+      px(ctx, bx - 5, by - 4, 3, 1, withAlpha(C.amber, 0.65));
+      px(ctx, bx + 3, by - 4, 3, 1, withAlpha(C.amber, 0.65));
+    } else if (this.mood === 'think') {
+      px(ctx, bx - 3, by, 6, 2, m.eye);
+      px(ctx, bx - 3, by - 1, 6, 1, C.ink);
+      px(ctx, bx - 2, by, 1, 1, C.white);
     } else if (blink) {
       px(ctx, bx - 3, by, 6, 1, m.eye);
+    } else if (this.mood === 'curious') {
+      px(ctx, bx - 3, by - 1, 3, 3, m.eye);
+      px(ctx, bx + 1, by, 2, 2, m.eye);
+      px(ctx, bx - 2, by - 1, 1, 1, C.white);
+      px(ctx, bx + 2, by, 1, 1, withAlpha(C.white, 0.7));
     } else {
       px(ctx, bx - 3, by - 1, 6, 3, m.eye);
       px(ctx, bx - 2, by - 1, 2, 1, C.white);
       px(ctx, bx + 1, by + 1, 1, 1, withAlpha(C.white, 0.6));
+    }
+
+    if (this.speaking && !reducedMotion) {
+      const pulse = Math.sin(this.phase * 14);
+      for (let i = 0; i < 3; i++) {
+        const yy = by - 1 + i * 2;
+        const len = 2 + Math.round((Math.sin(this.phase * 14 + i) + 1) * 1.5);
+        px(ctx, bx + 11, yy, len, 1, withAlpha(i === 1 && pulse > 0 ? C.white : m.eye, 0.45));
+      }
     }
 
     if (!reducedMotion) {

@@ -23,6 +23,7 @@ export class Dialogue {
     this.accent = C.cyan;
     this.portrait = 'pip';
     this.choices = null;
+    this.voiceStep = 0;
   }
 
   start(pages, opts = {}) {
@@ -57,6 +58,7 @@ export class Dialogue {
     this.mood = page.mood || 'talk';
     this.speaker = page.speaker || this.speaker;
     this.portrait = page.portrait || this.portrait;
+    this.voiceStep = 0;
   }
 
   close() {
@@ -85,7 +87,11 @@ export class Dialogue {
         this.blipTimer -= dt;
         if (this.blipTimer <= 0) {
           this.blipTimer = 0.055;
-          audio?.sfx('type', { volume: 0.5 });
+          if (this.speaker?.toUpperCase().includes('PIP') && audio?.pipVoice) {
+            audio.pipVoice(this.mood, { step: this.voiceStep++, volume: 0.72 });
+          } else {
+            audio?.sfx('type', { volume: 0.5 });
+          }
         }
       }
     }

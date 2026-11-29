@@ -62,6 +62,8 @@ playthrough and network suites in headless Chromium. Screenshots are written to
   flavour interactions and E08/E09 records.
 - Transmission Mode: all six scenes reachable, presenter notes, exit to title,
   button placement and save preservation.
+- PIP: robotic dialogue voice routing, world-space mood annotation, emotion
+  changes and speaking waveform.
 - Ending: both options reachable; chosen ending persisted with E07; credits and
   return to title.
 - Corrupted save disabled Continue and displayed a warning.

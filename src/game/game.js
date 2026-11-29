@@ -1164,6 +1164,67 @@ export class GameScene {
       }
       item.draw();
     }
+    this._drawPipThought(ctx, cam);
+  }
+
+  _drawPipThought(ctx, cam) {
+    const mood = this.pip.mood;
+    const visible = this.dialogue.open || this.pip.moodTime > 0 || this.pip.speaking;
+    if (!visible || this.puzzle || this.journal || this.pause || this.discovery || this.banner || this.roomCard) return;
+    const labels = {
+      idle: 'IDLE',
+      curious: 'CURIOUS',
+      think: 'THINKING',
+      talk: 'SPEAKING',
+      surprise: 'SURPRISED',
+      worry: 'CONCERNED',
+      happy: 'DELIGHTED',
+      sleep: 'LOW POWER',
+    };
+    const label = `PIP · ${labels[mood] || 'ONLINE'}`;
+    const bw = Math.min(150, font.measure(label) + 20);
+    const bx = Math.round(this.pip.x - cam.x);
+    const by = Math.round(this.pip.y - cam.y);
+    const x = Math.max(4, Math.min(380 - bw, Math.round(bx - bw / 2)));
+    const y = Math.max(24, by - 37);
+    px(ctx, x + 1, y + 1, bw, 13, withAlpha(C.ink, 0.5));
+    px(ctx, x, y, bw, 13, withAlpha(C.ink, 0.9));
+    px(ctx, x, y, bw, 1, withAlpha(mood === 'worry' ? C.violet : mood === 'happy' ? C.greenLite : C.cyan, 0.75));
+    px(ctx, x, y, 2, 13, withAlpha(mood === 'worry' ? C.violet : mood === 'happy' ? C.greenLite : C.cyan, 0.8));
+    font.draw(ctx, label, x + 6, y + 3, { color: mood === 'worry' ? C.violetLite : C.mist });
+    // speech tail
+    px(ctx, bx - 2, y + 13, 2, 1, withAlpha(C.ink, 0.8));
+    px(ctx, bx, y + 16, 1, 1, withAlpha(C.ink, 0.65));
+    // speaking waveform
+    if (this.pip.speaking) {
+      for (let i = 0; i < 3; i++) {
+        const h = 2 + Math.round((Math.sin(this.time * 14 + i) + 1) * 2);
+        px(ctx, x + bw - 12 + i * 3, y + 10 - h, 2, h, withAlpha(C.cyanBright, 0.8));
+      }
+    }
+    if (this.app.settings.reducedMotion) return;
+    const float = (this.time * 5) % 12;
+    if (mood === 'happy') {
+      for (let i = 0; i < 2; i++) {
+        const gx = bx - 7 + i * 16 + Math.sin(this.time * 2 + i) * 2;
+        const gy = y - 5 - ((float + i * 6) % 12);
+        this._drawPipNote(ctx, Math.round(gx), Math.round(gy), C.amberLite, 0.75);
+      }
+    } else if (mood === 'curious' || mood === 'surprise') {
+      const glyph = mood === 'curious' ? '?' : '!';
+      const glyphX = bx + 9;
+      const glyphY = y - 5 - Math.round(Math.abs(Math.sin(this.time * 2.2)) * 4);
+      font.draw(ctx, glyph, glyphX, glyphY, { color: mood === 'curious' ? C.cyanBright : C.amberLite });
+    } else if (mood === 'worry') {
+      for (let i = 0; i < 3; i++) px(ctx, bx + 8 + i * 3, y - 4 - (i % 2), 1, 1, withAlpha(C.violetLite, 0.6));
+    }
+  }
+
+  _drawPipNote(ctx, x, y, color, alpha) {
+    px(ctx, x, y + 3, 3, 2, withAlpha(color, alpha));
+    px(ctx, x + 2, y - 2, 1, 5, withAlpha(color, alpha));
+    px(ctx, x + 3, y - 2, 2, 1, withAlpha(color, alpha));
+    px(ctx, x + 4, y - 1, 1, 1, withAlpha(color, alpha * 0.7));
   }
 
   _drawResonanceLights(ctx, cam) {

@@ -874,4 +874,46 @@ export class AudioEngine {
         break;
     }
   }
+
+  pipVoice(mood = 'talk', opts = {}) {
+    if (!this.ctx || !this.available || this._muted) return;
+    if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;
+    const base = { talk: 142, curious: 178, think: 112, surprise: 218, worry: 98, happy: 190, idle: 132 }[mood] || 142;
+    const step = opts.step || 0;
+    const jitter = Math.sin(step * 1.73) * 0.055 + (Math.random() * 0.035 - 0.0175);
+    const pitch = Math.max(70, base * (1 + jitter));
+    const t = this.ctx.currentTime + (opts.delay || 0);
+    const pan = opts.pan || 0;
+    const v = opts.volume == null ? 0.9 : opts.volume;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(pitch, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(55, pitch * 0.72), t + 0.055);
+
+    const formant = this.ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(mood === 'surprise' ? 1080 : mood === 'worry' ? 520 : 760, t);
+    formant.Q.value = 3.2;
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.013 * v, t + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.058);
+
+    osc.connect(formant);
+    formant.connect(env);
+    this._route(env, pan, 0.12);
+    osc.start(t);
+    osc.stop(t + 0.07);
+
+    this._noise({
+      when: t,
+      dur: 0.009,
+      gain: 0.004 * v,
+      type: 'highpass',
+      freq: 2600,
+      pan,
+    });
+  }
 }
