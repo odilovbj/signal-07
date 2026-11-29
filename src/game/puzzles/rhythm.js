@@ -61,7 +61,8 @@ export class RhythmPuzzle extends PuzzleBase {
         this.stepIndex = (this.stepIndex + 1) % STEPS;
         this.playhead = this.stepIndex;
         if (this.beats.has(this.stepIndex)) {
-          audio?.sfx('pulse', { volume: 0.8 });
+          audio?.sfx('beat', { step: this.stepIndex, volume: 0.85 });
+          if (this.stepIndex % 4 === 0) audio?.sfx('pulse', { volume: 0.45 });
           this.flashCells.add(this.stepIndex);
         }
       }
@@ -84,7 +85,8 @@ export class RhythmPuzzle extends PuzzleBase {
       } else {
         if (this.beats.has(this.cursor)) this.beats.delete(this.cursor);
         else this.beats.add(this.cursor);
-        audio?.sfx(this.beats.has(this.cursor) ? 'record' : 'ui_back');
+        if (this.beats.has(this.cursor)) audio?.sfx('beat', { step: this.cursor });
+        else audio?.sfx('ui_back', { volume: 0.6 });
       }
     }
     if (input.wasPressed('play')) {
@@ -93,8 +95,8 @@ export class RhythmPuzzle extends PuzzleBase {
         this.stepIndex = 0;
         this.playhead = 0;
         this.playT = 0;
-        audio?.sfx('terminal');
-        if (this.beats.has(0)) audio?.sfx('pulse', { volume: 0.8 });
+        audio?.sfx('transport');
+        if (this.beats.has(0)) audio?.sfx('beat', { step: 0 });
       } else {
         this.say('LOOP STOPPED', C.mist);
       }
@@ -102,9 +104,11 @@ export class RhythmPuzzle extends PuzzleBase {
     if (input.wasPressed('interact') || input.wasPressed('confirm')) {
       if (this.matches()) {
         this.playing = false;
+        audio?.sfx('lock');
         this.finish();
       } else {
         audio?.sfx('deny');
+        audio?.sfx('glitch', { volume: 0.3 });
         const iv = this.intervals();
         this.say(
           iv.length ? `PATTERN REJECTED · INTERVALS ${iv.join(' · ')}` : 'THE LOOP NEEDS AT LEAST THREE BEATS',

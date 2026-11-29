@@ -173,11 +173,19 @@ await shot('11-signal-lab');
 let p = await openPuzzle(127, 116, 'PulsePuzzle');
 check('pulse puzzle opens', p?.puzzle === 'PulsePuzzle', JSON.stringify({ puzzle: p?.puzzle, mode: p?.mode }));
 await shot('12-pulse');
+await press('KeyH', 3, 260);
+const puzzleHintLevel = await page.evaluate(() => window.__SIGNAL07__?.scene?.puzzle?.hintStage ?? 0);
+check('puzzle hints escalate', puzzleHintLevel === 3, String(puzzleHintLevel));
+await shot('12b-puzzle-hint');
 await solvePulse();
 await wait(2100);
 s = await state();
 check('pulse solved', s?.flags?.includes('pulse_restored'), JSON.stringify(s?.flags));
 check('E01 logged', s?.evidence?.includes('E01'), JSON.stringify(s?.evidence));
+const firstResonance = await page.evaluate(() => !!window.__SIGNAL07__?.scene?.resonance);
+check('first resonance plays', firstResonance === true);
+await shot('12c-first-resonance');
+await wait(3400);
 await shot('13-pulse-discovery');
 await dismissDialogue();
 // ---- M2 ---------------------------------------------------------------
@@ -191,6 +199,7 @@ await wait(2100);
 s = await state();
 check('compare solved', s?.flags?.includes('compare_restored'), JSON.stringify(s?.flags));
 check('E02 logged', s?.evidence?.includes('E02'), JSON.stringify(s?.evidence));
+await wait(3400);
 await shot('16-compare-discovery');
 await dismissDialogue();
 
@@ -205,6 +214,7 @@ await wait(2100);
 s = await state();
 check('rhythm solved', s?.flags?.includes('rhythm_restored'), JSON.stringify(s?.flags));
 check('E03 logged', s?.evidence?.includes('E03'), JSON.stringify(s?.evidence));
+await wait(3400);
 await shot('19-rhythm-discovery');
 await dismissDialogue();
 

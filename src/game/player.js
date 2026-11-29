@@ -22,6 +22,7 @@ export class Player {
     this.poseTime = 0;
     this.poseDur = 0;
     this.stepTimer = 0;
+    this.stepSide = 1;
     this.width = 9;
     this.height = 6;
     this.speed = SPEED;
@@ -82,7 +83,19 @@ export class Player {
       this.stepTimer -= dt;
       if (this.stepTimer <= 0) {
         this.stepTimer = sprint ? 0.26 : 0.34;
-        opts.audio?.sfx('step', { volume: sprint ? 0.9 : 0.7 });
+        let material = 'metal';
+        if (room) {
+          const tx = Math.floor(this.x / 16);
+          const ty = Math.floor(this.y / 16);
+          const ch = room.floorChars?.[ty]?.[tx];
+          if (ch === ',') material = 'grate';
+        }
+        this.stepSide *= -1;
+        opts.audio?.sfx('step', {
+          volume: sprint ? 0.95 : 0.72,
+          material,
+          pan: this.stepSide * 0.18,
+        });
       }
     } else {
       this.idlePhase += dt;

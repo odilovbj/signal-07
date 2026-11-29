@@ -12,7 +12,7 @@ import { TitleScene } from './game/screens/title.js';
 
 const W = 384;
 const H = 216;
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 class App {
   constructor(canvas) {
@@ -314,6 +314,8 @@ const debugApi = {
       y: Math.round(s.player.y),
       mode: s.mode,
       puzzle: s.puzzle ? s.puzzle.constructor.name : null,
+      resonance: !!s.resonance,
+      hintStage: s.puzzle?.hintStage ?? null,
       locks: s.puzzle?.locks ?? null,
       gate: s.puzzle?.gate ?? null,
       offset: s.puzzle?.offset ?? null,

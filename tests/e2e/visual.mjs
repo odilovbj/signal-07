@@ -65,6 +65,15 @@ await wait(300);
 await clear();
 await wait(500);
 await shot('44-pulse');
+await page.keyboard.press('KeyH');
+await wait(250);
+await page.keyboard.press('KeyH');
+await wait(250);
+await page.keyboard.press('KeyH');
+await wait(350);
+await shot('44b-pulse-hint');
+await page.keyboard.press('Escape');
+await wait(400);
 
 // Skip ahead for the rhythm terminal view.
 await page.evaluate(() => {

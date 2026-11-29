@@ -15,10 +15,10 @@ import { RhythmPuzzle } from './puzzles/rhythm.js';
 import { EndingScene } from './screens/ending.js';
 import { drawProp } from './props.js';
 import { C, withAlpha } from '../art/palette.js';
-import { px, hline, radialLight, fullScreenScanlines } from '../art/pixel.js';
+import { px, hline, radialLight, fullScreenScanlines, circleRing } from '../art/pixel.js';
 import { font } from '../art/font.js';
 import { writeSave } from '../core/save.js';
-import { FLAVOR, EVIDENCE, ASSIGNMENT, LINES } from '../data/script.js';
+import { FLAVOR, EVIDENCE, ASSIGNMENT, LINES, HINT_TIERS } from '../data/script.js';
 import { Menu } from './menu.js';
 import {
   currentMission,
@@ -55,6 +55,10 @@ export class GameScene {
     this.autoSaveT = 0;
     this.lastSavedAt = 0;
     this.hintCooldown = 0;
+    this.hintLevels = {};
+    this.resonance = null;
+    this.ambientTimer = 6;
+    this.lastInteractPan = 0;
     this.triggered = new Set();
     this.finishtable = null;
     this.started = false;
@@ -80,6 +84,8 @@ export class GameScene {
     this._snapCamera();
     app.audio.unlock();
     app.audio.setTheme(this.room.ambience);
+    app.audio.setAmbience(this._ambienceProfile());
+    this.ambientTimer = 5 + Math.random() * 5;
     this.hud.promptAlpha = 0;
     this.started = true;
     if (this.save.flags.ending) this.save.mission = 'done';
@@ -181,6 +187,10 @@ export class GameScene {
       this._updateRoomFade(dt);
       return;
     }
+    if (this.resonance) {
+      this._updateResonance(dt);
+      return;
+    }
     if (this.discovery) {
       this.discovery.update(dt, app.input, app.audio);
       return;
@@ -218,6 +228,11 @@ export class GameScene {
     }
 
     this.mode = 'play';
+    this.ambientTimer -= dt;
+    if (this.ambientTimer <= 0) {
+      this.ambientTimer = 8 + Math.random() * 11;
+      app.audio.ambientEvent();
+    }
     this.player.update(dt, app.input, this.room, { audio: app.audio });
     this.pip.update(dt, this.player, { speaking: false, defaultMood: this._ambientMood() });
     this._updateCamera(dt);
@@ -230,7 +245,7 @@ export class GameScene {
       this._openJournal();
       return;
     }
-    if (app.input.wasPressed('hint') && this.hintCooldown <= 0) {
+    if (app.input.wasPressed('hint')) {
       this._hint();
       return;
     }
@@ -248,6 +263,19 @@ export class GameScene {
     return 'idle';
   }
 
+  _wakeRoomLights() {
+    this.room.lights = this.room.lights.map((l) => ({
+      ...l,
+      alpha: Math.min(0.3, (l.alpha ?? 0.1) + 0.022),
+    }));
+  }
+
+  _ambienceProfile() {
+    const map = { ops: 'station', lab: 'lab', bio: 'bio', archive: 'archive', reactor: 'reactor' };
+    const base = map[this.room.ambience] || 'station';
+    return this.save.flags.pulse_restored ? `${base}_awake` : base;
+  }
+
   _updatePrompt() {
     const near = this.room.nearestInteractable(this.player.x, this.player.y, 30);
     this.promptTarget = near;
@@ -263,7 +291,8 @@ export class GameScene {
       this.doorCooldown = 1.6;
       this._nudgeAwayFrom(door);
       this.dialogue.start(doorLockLine(door.id), { speaker: 'PIP', accent: C.amber, title: 'ACCESS DENIED' });
-      this.app.audio.sfx('locked');
+      const pan = Math.max(-0.6, Math.min(0.6, ((door.x || 0) + (door.w || 0) / 2 - this.player.x) / 180));
+      this.app.audio.sfx('locked', { pan });
       return;
     }
     this._beginRoomFade(door);
@@ -279,7 +308,8 @@ export class GameScene {
   _beginRoomFade(door) {
     this.roomFade = { t: 0, phase: 'out', door };
     this.doorCooldown = 2;
-    this.app.audio.sfx('door');
+    const pan = door.side === 'west' ? -0.55 : door.side === 'east' ? 0.55 : 0;
+    this.app.audio.sfx('door', { pan });
     this.player.vx = 0;
     this.player.vy = 0;
   }
@@ -299,6 +329,7 @@ export class GameScene {
     const def = ROOM_DEFS[door.to];
     if (!def) return;
     this.room = new Room(def);
+    if (this.save.flags.pulse_restored) this._wakeRoomLights();
     const spawn = door.spawn || { x: 64, y: this.room.wallH + 60, facing: 'down' };
     this.player.setPosition(spawn.x, spawn.y, spawn.facing || 'down');
     this.pip.snapTo(spawn.x + (spawn.facing === 'left' ? -16 : 16), spawn.y - 28);
@@ -310,6 +341,7 @@ export class GameScene {
     this.save.player.y = Math.round(spawn.y);
     this.save.flags['visited_' + door.to] = true;
     this.app.audio.setTheme(this.room.ambience);
+    this.app.audio.setAmbience(this._ambienceProfile());
     this.doorCooldown = 1.1;
     this._showRoomCard();
     this.hud.flashObjective();
@@ -362,12 +394,59 @@ export class GameScene {
       }
       if (initial && !flags.rhythm_restored) this.hud.toast('CORE HATCH SEALED', { accent: C.rose });
     }
+    if (id === 'ops' && flags.pulse_restored && !flags.ops_pulse_line) {
+      flags.ops_pulse_line = true;
+      this._seq([
+        {
+          dialogue: [
+            {
+              text: 'Listen. The deck is humming the phrase you restored. The station is answering you.',
+              mood: 'surprise',
+            },
+          ],
+          title: 'PIP · OBSERVATION',
+        },
+      ]);
+      return;
+    }
     if (id === 'ops' && !flags.ops_arrived) {
       flags.ops_arrived = true;
     }
   }
 
   // ---- sequences --------------------------------------------------------
+  _startResonance(opts) {
+    this.resonance = {
+      t: 0,
+      dur: opts.dur || 3,
+      x: opts.x ?? 192,
+      y: opts.y ?? 110,
+      color: opts.color || C.cyan,
+      label: opts.label || 'RESONANCE',
+      onDone: () => this._nextSequence(),
+    };
+    this.hud.prompt = null;
+    this.promptTarget = null;
+    this.pip.setMood('surprise', 6);
+    this.app.audio.sfx('restore', { pan: this.lastInteractPan || 0 });
+    this.app.audio.sfx('resonance', { delay: 0.35, volume: 0.9 });
+    this.app.audio.sfx('wake', { delay: 0.1, volume: 0.55 });
+    this._shake(2.4);
+  }
+
+  _updateResonance(dt) {
+    const r = this.resonance;
+    r.t += dt;
+    this.pip.update(dt, this.player, { speaking: false, defaultMood: 'surprise' });
+    this._updateCamera(dt);
+    this.shake = Math.max(0, this.shake - dt * 1.4);
+    if (r.t >= r.dur) {
+      this.resonance = null;
+      this.mode = 'play';
+      r.onDone?.();
+    }
+  }
+
   _seq(steps) {
     this.sequence = steps.slice();
     this.mode = 'sequence';
@@ -399,6 +478,11 @@ export class GameScene {
         title: step.title || null,
         onClose: () => this._nextSequence(),
       });
+      return;
+    }
+    if (step.resonance) {
+      this.mode = 'resonance';
+      this._startResonance(step.resonance);
       return;
     }
     if (step.discovery) {
@@ -451,7 +535,9 @@ export class GameScene {
   // ---- interaction ------------------------------------------------------
   _interact(target) {
     const id = target.id;
-    this.app.audio.sfx('ui_confirm', { volume: 0.5 });
+    const pan = Math.max(-0.7, Math.min(0.7, (target.x - this.player.x) / 160));
+    this.lastInteractPan = pan;
+    this.app.audio.sfx('ui_confirm', { volume: 0.5, pan });
     if (id === 'sig_terminal') return this._missionTerminal('m1', 'pulse', LINES.m1Warm, 'TERMINAL 1');
     if (id === 'bio_terminal') return this._missionTerminal('m2', 'compare', LINES.m2Warm, 'TERMINAL 2');
     if (id === 'arch_reader') return this._missionTerminal('m3', 'rhythm', LINES.m3Warm, 'TERMINAL 3');
@@ -499,7 +585,8 @@ export class GameScene {
     this.puzzle = new Klass(this.app);
     this.puzzle.onFinish = () => this._puzzleSolved(kind);
     this.pip.setMood('think');
-    this.app.audio.sfx('terminal');
+    this.app.audio.sfx('terminal', { pan: this.lastInteractPan });
+    this.app.audio.sfx('scan', { pan: this.lastInteractPan, delay: 0.08, volume: 0.7 });
     this.player.vx = 0;
     this.player.vy = 0;
   }
@@ -539,11 +626,18 @@ export class GameScene {
     this.puzzle = null;
     this.mode = 'play';
     this.save.flags[map.flag] = true;
+    if (kind === 'pulse') this._wakeRoomLights();
     this.save.mission = this.mission?.id || 'm4';
     const ev = EVIDENCE[map.evidence];
     if (!this.save.evidence.includes(map.evidence)) this.save.evidence.push(map.evidence);
     this._shake(3);
+    const resonanceFx = {
+      pulse: { x: 121, y: 96, color: C.cyan, label: 'THE FIRST RESONANCE' },
+      compare: { x: 216, y: 96, color: C.greenLite, label: 'RESONANCE' },
+      rhythm: { x: 175, y: 126, color: C.violetLite, label: 'RESONANCE' },
+    }[kind] || { x: this.player.x, y: this.player.y, color: C.cyan, label: 'RESONANCE' };
     this._seq([
+      { resonance: { ...resonanceFx, dur: 3.1 } },
       {
         discovery: {
           kind: 'evidence',
@@ -716,21 +810,23 @@ export class GameScene {
   }
 
   _hint() {
-    this.hintCooldown = 1.6;
     if (this.puzzle) {
       this.puzzle.showHint?.();
       return;
     }
     const mission = this.mission;
-    let pages;
     if (!mission) {
-      pages = [{ text: 'The investigation is finished. The rest is record-keeping.', mood: 'idle' }];
-    } else if (mission.id === 'm1') pages = LINES.m1Warm;
-    else if (mission.id === 'm2') pages = LINES.m2Warm;
-    else if (mission.id === 'm3') pages = LINES.m3Warm;
-    else pages = [{ text: 'The core hatch is south of the hub. Whatever waits down there already knows you are coming.', mood: 'worry' }];
+      this.app.audio.sfx('hint');
+      this._seq([
+        { dialogue: [{ text: 'The investigation is finished. The rest is record-keeping.', mood: 'idle' }], title: 'PIP · HINT' },
+      ]);
+      return;
+    }
+    const level = Math.min(3, (this.hintLevels[mission.id] || 0) + 1);
+    this.hintLevels[mission.id] = level;
+    const pages = HINT_TIERS[mission.id]?.[level - 1] || LINES.m1Warm;
     this.app.audio.sfx('hint');
-    this._seq([{ dialogue: pages, title: 'PIP · HINT' }]);
+    this._seq([{ dialogue: pages, title: `PIP · HINT ${level}/3` }]);
   }
   // ---- drawing ----------------------------------------------------------
   draw(ctx, app) {
@@ -740,13 +836,18 @@ export class GameScene {
 
     this.room.drawBase(ctx, cam, this.time, { doorStates: this._doorStates() });
     this._drawEntities(ctx, cam);
+    if (this.resonance) this._drawResonanceLights(ctx, cam);
     this.room.drawAir(ctx, cam, this.time);
     this.room.drawAbove(ctx, cam, this.time);
     this._drawAtmosphere(ctx, app);
-    if (!this.discovery && !this.puzzle && !this.journal && !this.pause) this._drawHud(ctx, app);
+    if (!this.discovery && !this.puzzle && !this.journal && !this.pause && !this.resonance) this._drawHud(ctx, app);
 
+    if (this.resonance) this._drawResonance(ctx);
     if (this.discovery) this.discovery.draw(ctx, app);
-    if (this.puzzle) this.puzzle.draw(ctx);
+    if (this.puzzle) {
+      this.puzzle.draw(ctx);
+      this.puzzle.drawHint?.(ctx);
+    }
     if (this.dialogue.open) this.dialogue.draw(ctx, this);
     if (this.journal) this.journal.draw(ctx, app);
     if (this.pause) this._drawPause(ctx, app);
@@ -791,6 +892,66 @@ export class GameScene {
     }
   }
 
+  _drawResonanceLights(ctx, cam) {
+    const r = this.resonance;
+    const p = Math.min(1, r.t / r.dur);
+    const e = Math.sin(Math.PI * p);
+    for (const l of this.room.lights) {
+      const color = l.color || r.color;
+      radialLight(ctx, l.x - cam.x, l.y - cam.y, (l.r || 70) * 0.8, color, 0.1 * e);
+    }
+    ctx.fillStyle = withAlpha(r.color, 0.05 * e);
+    ctx.fillRect(0, 0, 384, 216);
+  }
+
+  _drawResonance(ctx) {
+    const r = this.resonance;
+    const p = Math.max(0, Math.min(1, r.t / r.dur));
+    const e = Math.sin(Math.PI * p);
+    const sx = Math.round(r.x - this.camera.x);
+    const sy = Math.round(r.y - this.camera.y);
+
+    ctx.globalAlpha = 0.08 * e;
+    px(ctx, 0, 0, 384, 216, r.color);
+    ctx.globalAlpha = 1;
+
+    radialLight(ctx, sx, sy, 150, r.color, 0.22 * e);
+    for (let i = 0; i < 5; i++) {
+      const rr = Math.round(6 + (((p * 1.15 + i * 0.2) % 1) * 170));
+      circleRing(ctx, sx, sy, rr, withAlpha(r.color, 0.42 * (1 - p)));
+    }
+    for (let i = 0; i < 30; i++) {
+      const a = i * 2.399 + r.t * 0.7;
+      const dist = 28 + (1 - p) * 120 + (i % 4) * 5;
+      const x = sx + Math.cos(a) * dist;
+      const y = sy + Math.sin(a) * dist * 0.55;
+      px(ctx, Math.round(x), Math.round(y), 1, 1, withAlpha(i % 3 === 0 ? C.white : r.color, 0.5 * e));
+    }
+    const sweep = Math.floor((p * 280) % 216);
+    hline(ctx, 0, sweep, 384, withAlpha(r.color, 0.12 * e));
+    hline(ctx, sx - 60, sy, 120, withAlpha(C.white, 0.22 * e));
+    if (p < 0.14) {
+      ctx.globalAlpha = (1 - p / 0.14) * 0.22;
+      px(ctx, 0, 0, 384, 216, C.white);
+      ctx.globalAlpha = 1;
+    }
+    const bar = Math.round(18 * Math.min(1, p * 2.4) * Math.min(1, (1 - p) * 3));
+    px(ctx, 0, 0, 384, bar, C.ink);
+    px(ctx, 0, 216 - bar, 384, bar, C.ink);
+    if (bar > 10) {
+      font.draw(ctx, r.label, 192, 5, { color: withAlpha(r.color, Math.min(1, (bar - 10) / 8)), align: 'center' });
+    }
+    for (const [x, y, dx, dy] of [
+      [14, 26, 1, 1],
+      [370, 26, -1, 1],
+      [14, 190, 1, -1],
+      [370, 190, -1, -1],
+    ]) {
+      px(ctx, dx > 0 ? x : x - 8, y, 9, 1, withAlpha(r.color, 0.5 * e));
+      px(ctx, x, dy > 0 ? y : y - 8, 1, 9, withAlpha(r.color, 0.5 * e));
+    }
+  }
+
   _drawAtmosphere(ctx, app) {
     const g = ctx.createRadialGradient(192, 112, 90, 192, 108, 250);
     g.addColorStop(0, 'rgba(0,0,0,0)');
@@ -798,6 +959,10 @@ export class GameScene {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 384, 216);
     if (this.save.flags.rhythm_restored) radialLight(ctx, 192, 210, 120, C.violet, 0.05);
+    if (this.save.flags.pulse_restored && !this.resonance) {
+      const p = (this.time % 2.8) / 2.8;
+      circleRing(ctx, 192, 122, Math.round(24 + p * 160), withAlpha(C.cyan, 0.05 * (1 - p)));
+    }
   }
 
   _drawHud(ctx, app) {

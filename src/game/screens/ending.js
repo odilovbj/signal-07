@@ -32,6 +32,10 @@ export class EndingScene {
     for (let i = 0; i < 50; i++) this.stars.push({ x: this.rand() * 384, y: this.rand() * 120, a: this.rand() * 0.4 });
   }
 
+  enter() {
+    this.app.audio.setAmbience?.('core');
+  }
+
   update(dt, app, blocked) {
     this.time += dt;
     this.t += dt;

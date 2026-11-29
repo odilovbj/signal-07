@@ -17,6 +17,10 @@ export class PuzzleBase {
     this.subtitle = opts.subtitle || '';
     this.station = opts.station || 'STATION 07';
     this.hintText = opts.hintText || '';
+    this.hintText2 = opts.hintText2 || this.hintText;
+    this.hintText3 = opts.hintText3 || this.hintText2;
+    this.hintStage = 0;
+    this.hintT = 0;
     this.done = false;
     this.flash = 0;
     this.message = opts.message || '';
@@ -31,7 +35,8 @@ export class PuzzleBase {
   }
 
   showHint() {
-    this.hintT = 6;
+    this.hintStage = Math.min(3, (this.hintStage || 0) + 1);
+    this.hintT = 7;
     this.app.audio.sfx('hint');
   }
 
@@ -77,18 +82,7 @@ export class PuzzleBase {
     hline(ctx, 12, 27, 360, withAlpha(C.teal, 0.5));
     font.draw(ctx, this.title, 18, 14, { color: C.cyanBright, scale: 1 });
     font.draw(ctx, this.station, 360, 12, { color: C.steelLite, align: 'right' });
-    font.draw(ctx, this.subtitle, 18, 32, { color: C.mist });
-    // contextual hint strip
-    if (this.hintT > 0) {
-      const a = Math.min(1, this.hintT) * Math.min(1, (6 - this.hintT) * 3);
-      ctx.globalAlpha = a;
-      px(ctx, 12, 38, 360, 34, withAlpha(C.ink, 0.95));
-      px(ctx, 12, 38, 2, 34, C.amber);
-      hline(ctx, 12, 38, 360, withAlpha(C.amber, 0.4));
-      font.draw(ctx, 'PIP · HINT', 20, 42, { color: C.amber });
-      font.drawWrapped(ctx, this.hintText, 20, 52, 340, { color: C.bone, lineHeight: 9, maxLines: 2 });
-      ctx.globalAlpha = 1;
-    }
+    if (this.hintT <= 0) font.draw(ctx, this.subtitle, 18, 32, { color: C.mist });
     // live indicator
     const blink = 0.55 + 0.45 * Math.sin(this.time * 4);
     px(ctx, 368, 20, 2, 2, withAlpha(C.rose, blink));
@@ -118,6 +112,21 @@ export class PuzzleBase {
       px(ctx, 10, 30, 364, 158, C.cyan);
       ctx.globalAlpha = 1;
     }
+  }
+
+  drawHint(ctx) {
+    if (this.hintT <= 0) return;
+    const level = Math.max(1, this.hintStage);
+    const text = level >= 3 ? this.hintText3 : level === 2 ? this.hintText2 : this.hintText;
+    const alpha = Math.min(1, this.hintT) * Math.min(1, (7 - this.hintT) * 3);
+    ctx.globalAlpha = Math.max(0.25, alpha);
+    px(ctx, 12, 30, 360, 44, withAlpha(C.ink, 0.98));
+    px(ctx, 12, 30, 3, 44, C.amber);
+    px(ctx, 12, 30, 360, 1, withAlpha(C.amber, 0.6));
+    px(ctx, 12, 73, 360, 1, withAlpha(C.teal, 0.35));
+    font.draw(ctx, `PIP · HINT ${level}/3`, 20, 34, { color: C.amber });
+    font.drawWrapped(ctx, text, 20, 45, 342, { color: C.bone, lineHeight: 9, maxLines: 2 });
+    ctx.globalAlpha = 1;
   }
 
   // helpers for plots

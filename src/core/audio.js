@@ -77,6 +77,22 @@ const THEMES = {
   },
 };
 
+const AMBIENCE = {
+  none: { noise: 0, freq: 400, q: 0.6, hum: 0, humFreq: 55, lfo: 0 },
+  station: { noise: 0.012, freq: 420, q: 0.7, hum: 0.010, humFreq: 55, lfo: 0.0022 },
+  station_awake: { noise: 0.016, freq: 560, q: 0.8, hum: 0.014, humFreq: 55, lfo: 0.0032 },
+  storm: { noise: 0.035, freq: 720, q: 0.35, hum: 0.0035, humFreq: 48, lfo: 0.001 },
+  lab: { noise: 0.010, freq: 980, q: 1.3, hum: 0.009, humFreq: 120, lfo: 0.0035 },
+  lab_awake: { noise: 0.014, freq: 1240, q: 1.6, hum: 0.013, humFreq: 120, lfo: 0.0045 },
+  bio: { noise: 0.018, freq: 300, q: 0.5, hum: 0.011, humFreq: 48, lfo: 0.0018 },
+  bio_awake: { noise: 0.022, freq: 380, q: 0.6, hum: 0.015, humFreq: 48, lfo: 0.0026 },
+  archive: { noise: 0.008, freq: 520, q: 0.9, hum: 0.006, humFreq: 60, lfo: 0.0012 },
+  archive_awake: { noise: 0.011, freq: 660, q: 1.0, hum: 0.009, humFreq: 60, lfo: 0.0016 },
+  reactor: { noise: 0.022, freq: 180, q: 0.6, hum: 0.02, humFreq: 42, lfo: 0.0055 },
+  reactor_awake: { noise: 0.026, freq: 210, q: 0.7, hum: 0.024, humFreq: 42, lfo: 0.0065 },
+  core: { noise: 0.012, freq: 120, q: 1.1, hum: 0.026, humFreq: 38, lfo: 0.0075 },
+};
+
 export class AudioEngine {
   constructor(settings) {
     this.settings = { ...settings };
@@ -95,6 +111,16 @@ export class AudioEngine {
     this.musicWanted = 'title';
     this._lastSfx = Object.create(null);
     this._muted = false;
+    this.ambienceWanted = 'none';
+    this.ambienceName = null;
+    this.ambBus = null;
+    this.ambNoiseGain = null;
+    this.ambNoiseFilter = null;
+    this.humGain = null;
+    this.humOscA = null;
+    this.humOscB = null;
+    this.humLfoGain = null;
+    this.fxDelay = null;
     this.available = typeof window !== 'undefined' && !!(window.AudioContext || window.webkitAudioContext);
   }
 
@@ -148,6 +174,25 @@ export class AudioEngine {
     feedback.connect(delay);
     damp.connect(this.musicBus);
 
+    // separate stereo-ish echo for effects, sitting on the SFX bus
+    const fxDelay = ctx.createDelay(0.8);
+    fxDelay.delayTime.value = 0.215;
+    const fxFb = ctx.createGain();
+    fxFb.gain.value = 0.27;
+    const fxDamp = ctx.createBiquadFilter();
+    fxDamp.type = 'lowpass';
+    fxDamp.frequency.value = 2600;
+    const fxWet = ctx.createGain();
+    fxWet.gain.value = 0.5;
+    this.fxDelay = ctx.createGain();
+    this.fxDelay.gain.value = 1;
+    this.fxDelay.connect(fxDelay);
+    fxDelay.connect(fxDamp);
+    fxDamp.connect(fxFb);
+    fxFb.connect(fxDelay);
+    fxDamp.connect(fxWet);
+    fxWet.connect(this.sfxBus);
+
     this.noiseBuffer = this._makeNoise(2.5);
     const airSrc = ctx.createBufferSource();
     airSrc.buffer = this.noiseBuffer;
@@ -162,6 +207,57 @@ export class AudioEngine {
     airFilter.connect(this.airGain);
     this.airGain.connect(this.musicBus);
     airSrc.start();
+
+    // ---- station ambience bed -------------------------------------------
+    this.ambBus = ctx.createGain();
+    this.ambBus.gain.value = 0.9;
+    this.ambBus.connect(this.musicBus);
+
+    const ambNoise = ctx.createBufferSource();
+    ambNoise.buffer = this.noiseBuffer;
+    ambNoise.loop = true;
+    this.ambNoiseFilter = ctx.createBiquadFilter();
+    this.ambNoiseFilter.type = 'bandpass';
+    this.ambNoiseFilter.frequency.value = 480;
+    this.ambNoiseFilter.Q.value = 0.7;
+    this.ambNoiseGain = ctx.createGain();
+    this.ambNoiseGain.gain.value = 0;
+    ambNoise.connect(this.ambNoiseFilter);
+    this.ambNoiseFilter.connect(this.ambNoiseGain);
+    this.ambNoiseGain.connect(this.ambBus);
+    ambNoise.start();
+
+    const humA = ctx.createOscillator();
+    humA.type = 'sine';
+    humA.frequency.value = 55;
+    const humB = ctx.createOscillator();
+    humB.type = 'triangle';
+    humB.frequency.value = 110.4;
+    humB.detune.value = 7;
+    const humFilter = ctx.createBiquadFilter();
+    humFilter.type = 'lowpass';
+    humFilter.frequency.value = 210;
+    this.humGain = ctx.createGain();
+    this.humGain.gain.value = 0;
+    humA.connect(humFilter);
+    humB.connect(humFilter);
+    humFilter.connect(this.humGain);
+    this.humGain.connect(this.ambBus);
+    humA.start();
+    humB.start();
+
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.08;
+    this.humLfoGain = ctx.createGain();
+    this.humLfoGain.gain.value = 0.0015;
+    lfo.connect(this.humLfoGain);
+    this.humLfoGain.connect(this.humGain.gain);
+    lfo.start();
+
+    this.humOscA = humA;
+    this.humOscB = humB;
+    this.setAmbience(this.ambienceWanted || 'station');
 
     this.musicBus.gain.setTargetAtTime(this.settings.music * 0.9, ctx.currentTime, 0.6);
     if (this.musicWanted) {
@@ -198,6 +294,119 @@ export class AudioEngine {
     if (!this.ctx) return;
     this.musicBus.gain.setTargetAtTime(muted ? 0 : this.settings.music * 0.9, this.ctx.currentTime, 0.15);
     this.sfxBus.gain.setTargetAtTime(muted ? 0 : this.settings.sfx, this.ctx.currentTime, 0.1);
+    if (this.ambBus) this.ambBus.gain.setTargetAtTime(muted ? 0 : 0.9, this.ctx.currentTime, 0.2);
+  }
+
+  setAmbience(name = 'station') {
+    this.ambienceWanted = name;
+    if (!this.ctx || !this.ambNoiseGain) return;
+    const p = AMBIENCE[name] || AMBIENCE.station;
+    this.ambienceName = name;
+    const t = this.ctx.currentTime;
+    this.ambNoiseGain.gain.setTargetAtTime(p.noise, t, 1.1);
+    this.ambNoiseFilter.frequency.setTargetAtTime(p.freq, t, 1.2);
+    this.ambNoiseFilter.Q.setTargetAtTime(p.q, t, 1.2);
+    this.humGain.gain.setTargetAtTime(p.hum, t, 0.9);
+    this.humOscA.frequency.setTargetAtTime(p.humFreq, t, 1.5);
+    this.humOscB.frequency.setTargetAtTime(p.humFreq * 2.004, t, 1.5);
+    if (this.humLfoGain) this.humLfoGain.gain.setTargetAtTime(Math.max(0.0004, p.lfo || 0), t, 1.2);
+  }
+
+  duck(amount = 0.4, seconds = 2.4) {
+    if (!this.ctx || !this.musicBus) return;
+    const t = this.ctx.currentTime;
+    const level = this.settings.music * 0.9;
+    this.musicBus.gain.cancelScheduledValues(t);
+    this.musicBus.gain.setTargetAtTime(level * amount, t, 0.06);
+    this.musicBus.gain.setTargetAtTime(level, t + Math.max(0.4, seconds), 0.7);
+  }
+
+  ambientEvent() {
+    if (!this.ctx || this.ctx.state !== 'running' || this._muted) return;
+    const pan = Math.random() * 1.6 - 0.8;
+    const roll = Math.random();
+    if (roll < 0.34) this.sfx('creak', { pan, volume: 0.4 });
+    else if (roll < 0.62) this.sfx('clank', { pan, volume: 0.35 });
+    else if (roll < 0.82) this.sfx('ambientPing', { pan, volume: 0.45 });
+    else this.sfx('data', { pan, volume: 0.25 });
+  }
+
+  _route(node, pan = 0, send = 0) {
+    const ctx = this.ctx;
+    let tail = node;
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      tail.connect(p);
+      tail = p;
+    }
+    tail.connect(this.sfxBus);
+    if (send > 0 && this.fxDelay) {
+      const s = ctx.createGain();
+      s.gain.value = Math.min(1.2, send);
+      tail.connect(s);
+      s.connect(this.fxDelay);
+    }
+  }
+
+  _thud(when, freq = 86, gain = 0.075, pan = 0, send = 0) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, when);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(28, freq * 0.55), when + 0.22);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, when);
+    env.gain.linearRampToValueAtTime(gain, when + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, when + 0.32);
+    osc.connect(env);
+    this._route(env, pan, send);
+    osc.start(when);
+    osc.stop(when + 0.35);
+  }
+
+  _chime(when, freq, gain = 0.02, pan = 0, send = 0.4, dur = 0.9) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const partials = [1, 2.01, 2.76, 4.08];
+    partials.forEach((ratio, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq * ratio;
+      osc.detune.value = i === 0 ? 0 : i * 4 - 4;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, when);
+      env.gain.linearRampToValueAtTime(gain / (1 + i * 1.3), when + 0.006);
+      env.gain.exponentialRampToValueAtTime(0.0001, when + dur * (1 - i * 0.14));
+      osc.connect(env);
+      this._route(env, pan, send);
+      osc.start(when);
+      osc.stop(when + dur + 0.05);
+    });
+  }
+
+  _riser(when, from, to, dur, gain = 0.03, pan = 0, send = 0.3) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(from, when);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), when + dur);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.max(120, from * 4), when);
+    filter.frequency.exponentialRampToValueAtTime(Math.min(6000, to * 8), when + dur);
+    filter.Q.value = 1.2;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, when);
+    env.gain.linearRampToValueAtTime(gain, when + Math.min(0.25, dur * 0.3));
+    env.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(filter);
+    filter.connect(env);
+    this._route(env, pan, send);
+    osc.start(when);
+    osc.stop(when + dur + 0.03);
   }
 
   setTheme(name) {
@@ -374,25 +583,12 @@ export class AudioEngine {
       node = filter;
     }
     node.connect(env);
-    if (pan && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = Math.max(-1, Math.min(1, pan));
-      env.connect(p);
-      p.connect(this.sfxBus);
-    } else {
-      env.connect(this.sfxBus);
-    }
-    if (send > 0) {
-      const s = ctx.createGain();
-      s.gain.value = send;
-      env.connect(s);
-      s.connect(this.delaySend);
-    }
+    this._route(env, pan, send);
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
 
-  _noise({ when, dur = 0.15, gain = 0.05, type = 'bandpass', freq = 900, endFreq, q = 1.1, attack = 0.004 }) {
+  _noise({ when, dur = 0.15, gain = 0.05, type = 'bandpass', freq = 900, endFreq, q = 1.1, attack = 0.004, pan = 0, send = 0 }) {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = when ?? ctx.currentTime;
@@ -410,7 +606,7 @@ export class AudioEngine {
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(filter);
     filter.connect(env);
-    env.connect(this.sfxBus);
+    this._route(env, pan, send);
     src.start(t);
     src.stop(t + dur + 0.02);
   }
@@ -420,7 +616,10 @@ export class AudioEngine {
     if (this.ctx.state !== 'running') return;
     if (this.settings.sfx <= 0.001) return;
     const now = this.ctx.currentTime;
-    const throttle = { step: 0.07, tick: 0.04, type: 0.035 }[name] ?? 0;
+    const throttle = {
+      step: 0.06, tick: 0.03, type: 0.03, tune: 0.026, phase: 0.03, beat: 0.028,
+      glitch: 0.08, creak: 0.2, clank: 0.15, data: 0.12, ambientPing: 0.5,
+    }[name] ?? 0;
     if (throttle) {
       const last = this._lastSfx[name] || 0;
       if (now - last < throttle) return;
@@ -428,94 +627,246 @@ export class AudioEngine {
     }
     const t = now + (opts.delay || 0);
     const v = opts.volume == null ? 1 : opts.volume;
+    const pan = opts.pan || 0;
+    const material = opts.material || 'metal';
 
     switch (name) {
       case 'ui_move':
-        this._tone({ when: t, freq: 760, endFreq: 900, dur: 0.05, type: 'triangle', gain: 0.028 * v });
+        this._noise({ when: t, dur: 0.018, gain: 0.012 * v, type: 'highpass', freq: 2200, pan });
+        this._tone({ when: t, freq: 1180, endFreq: 1260, dur: 0.035, type: 'sine', gain: 0.018 * v, pan, send: 0.15 });
+        this._tone({ when: t, freq: 590, dur: 0.02, type: 'square', gain: 0.006 * v, pan });
         break;
       case 'ui_confirm':
-        this._tone({ when: t, freq: 520, endFreq: 660, dur: 0.07, type: 'sine', gain: 0.05 * v });
-        this._tone({ when: t + 0.06, freq: 780, endFreq: 1040, dur: 0.12, type: 'sine', gain: 0.04 * v, send: 0.25 });
+        this._thud(t, 120, 0.03 * v, pan);
+        this._noise({ when: t, dur: 0.03, gain: 0.012 * v, type: 'highpass', freq: 2600, pan });
+        this._chime(t + 0.02, 659, 0.022 * v, pan, 0.45, 1.1);
+        this._chime(t + 0.13, 988, 0.015 * v, pan, 0.5, 0.9);
         break;
       case 'ui_back':
-        this._tone({ when: t, freq: 460, endFreq: 330, dur: 0.1, type: 'triangle', gain: 0.04 * v });
+        this._noise({ when: t, dur: 0.025, gain: 0.012 * v, type: 'highpass', freq: 2000, pan });
+        this._tone({ when: t, freq: 520, endFreq: 392, dur: 0.12, type: 'triangle', gain: 0.022 * v, pan, send: 0.2 });
+        this._chime(t + 0.08, 392, 0.008 * v, pan, 0.3, 0.5);
         break;
       case 'deny':
-        this._tone({ when: t, freq: 190, endFreq: 150, dur: 0.16, type: 'square', gain: 0.03 * v, cutoff: 900 });
-        this._tone({ when: t + 0.1, freq: 140, endFreq: 110, dur: 0.18, type: 'square', gain: 0.026 * v, cutoff: 800 });
+        this._tone({ when: t, freq: 196, endFreq: 174, dur: 0.16, type: 'sawtooth', gain: 0.02 * v, cutoff: 700, pan });
+        this._tone({ when: t + 0.02, freq: 203, endFreq: 180, dur: 0.16, type: 'sawtooth', gain: 0.014 * v, cutoff: 800, pan });
+        this._noise({ when: t, dur: 0.18, gain: 0.01 * v, type: 'bandpass', freq: 420, endFreq: 260, q: 0.8, pan });
         break;
-      case 'step':
-        this._noise({ when: t, dur: 0.055, gain: 0.035 * v, type: 'lowpass', freq: 520 + Math.random() * 140, q: 0.7 });
-        break;
-      case 'door':
-        this._noise({ when: t, dur: 0.55, gain: 0.06 * v, type: 'bandpass', freq: 480, endFreq: 1600, q: 1.4 });
-        this._tone({ when: t + 0.28, freq: 96, endFreq: 62, dur: 0.3, type: 'sine', gain: 0.07 * v });
-        break;
-      case 'locked':
-        this._tone({ when: t, freq: 110, endFreq: 90, dur: 0.12, type: 'square', gain: 0.04 * v, cutoff: 600 });
-        this._noise({ when: t, dur: 0.08, gain: 0.03 * v, type: 'highpass', freq: 1800 });
-        break;
-      case 'terminal':
-        for (let i = 0; i < 3; i++) {
-          this._tone({ when: t + i * 0.055, freq: 420 + i * 180, endFreq: 620 + i * 200, dur: 0.07, type: 'triangle', gain: 0.032 * v });
-        }
-        this._noise({ when: t, dur: 0.32, gain: 0.012 * v, type: 'highpass', freq: 1600 });
-        break;
-      case 'static':
-        this._noise({ when: t, dur: 0.28, gain: 0.045 * v, type: 'bandpass', freq: 1200, endFreq: 700, q: 0.8 });
-        break;
-      case 'tune':
-        this._tone({ when: t, freq: 1200 + (opts.cents || 0), dur: 0.035, type: 'sine', gain: 0.016 * v });
-        break;
-      case 'pulse':
-        this._tone({ when: t, freq: 240, endFreq: 420, dur: 0.28, type: 'sine', gain: 0.045 * v, send: 0.3 });
-        break;
-      case 'record':
-        this._tone({ when: t, freq: 660, endFreq: 880, dur: 0.1, type: 'triangle', gain: 0.035 * v, send: 0.4 });
-        this._tone({ when: t + 0.08, freq: 990, dur: 0.16, type: 'sine', gain: 0.02 * v, send: 0.5 });
-        break;
-      case 'solve': {
-        const notes = [523, 659, 784, 988];
-        notes.forEach((f, i) => {
-          this._tone({ when: t + i * 0.095, freq: f, dur: 0.5, type: 'triangle', gain: 0.045 * v, send: 0.5 });
-          this._tone({ when: t + i * 0.095, freq: f / 2, dur: 0.6, type: 'sine', gain: 0.03 * v });
+      case 'step': {
+        const grate = material === 'grate';
+        this._noise({
+          when: t,
+          dur: 0.05,
+          gain: (grate ? 0.026 : 0.032) * v,
+          type: 'lowpass',
+          freq: grate ? 900 : 480 + Math.random() * 90,
+          q: 0.7,
+          pan,
         });
+        if (grate) this._tone({ when: t, freq: 2100 + Math.random() * 400, dur: 0.025, type: 'sine', gain: 0.006 * v, pan });
+        else this._tone({ when: t, freq: 120 + Math.random() * 30, dur: 0.04, type: 'sine', gain: 0.008 * v, pan });
         break;
       }
-      case 'discovery':
-        this._tone({ when: t, freq: 70, endFreq: 48, dur: 0.8, type: 'sine', gain: 0.1 * v });
-        this._tone({ when: t + 0.1, freq: 740, endFreq: 990, dur: 1.1, type: 'sine', gain: 0.03 * v, send: 0.6 });
-        this._tone({ when: t + 0.3, freq: 1110, dur: 1.4, type: 'sine', gain: 0.022 * v, send: 0.7 });
-        this._noise({ when: t, dur: 0.9, gain: 0.018 * v, type: 'bandpass', freq: 1800, endFreq: 600, q: 0.8 });
+      case 'door':
+        this._riser(t, 62, 118, 0.55, 0.022 * v, pan, 0.25);
+        this._noise({ when: t, dur: 0.55, gain: 0.05 * v, type: 'bandpass', freq: 420, endFreq: 1500, q: 1.3, pan });
+        this._thud(t + 0.32, 88, 0.05 * v, pan);
+        this._noise({ when: t + 0.4, dur: 0.12, gain: 0.02 * v, type: 'highpass', freq: 1800, pan });
         break;
+      case 'locked':
+        this._noise({ when: t, dur: 0.035, gain: 0.02 * v, type: 'highpass', freq: 2400, pan });
+        this._chime(t + 0.02, 1720, 0.012 * v, pan, 0.2, 0.35);
+        this._chime(t + 0.12, 1460, 0.01 * v, pan, 0.2, 0.3);
+        this._thud(t + 0.06, 116, 0.02 * v, pan);
+        break;
+      case 'terminal': {
+        for (let i = 0; i < 7; i++) {
+          this._tone({
+            when: t + i * 0.028 + Math.random() * 0.01,
+            freq: 900 + Math.random() * 1400,
+            dur: 0.018,
+            type: 'square',
+            gain: 0.008 * v,
+            pan: pan + (Math.random() * 0.2 - 0.1),
+          });
+        }
+        this._noise({ when: t, dur: 0.3, gain: 0.014 * v, type: 'bandpass', freq: 2400, endFreq: 1200, q: 0.7, pan });
+        [523, 659, 880].forEach((f, i) =>
+          this._tone({ when: t + 0.05 + i * 0.07, freq: f, dur: 0.12, type: 'triangle', gain: 0.018 * v, pan, send: 0.35 })
+        );
+        this._thud(t + 0.02, 100, 0.035 * v, pan);
+        break;
+      }
+      case 'static':
+        this._noise({ when: t, dur: 0.24, gain: 0.04 * v, type: 'bandpass', freq: 1600, endFreq: 600, q: 0.7, pan });
+        break;
+      case 'glitch':
+        for (let i = 0; i < 3; i++) {
+          this._noise({ when: t + i * 0.045, dur: 0.035, gain: 0.028 * v, type: 'bandpass', freq: 300 + i * 900, endFreq: 2000, q: 4, pan });
+        }
+        break;
+      case 'tune':
+        this._tone({ when: t, freq: 1100 + (opts.cents || 0), dur: 0.05, type: 'sine', gain: 0.014 * v, pan, send: 0.25 });
+        this._tone({ when: t, freq: (1100 + (opts.cents || 0)) * 1.5, dur: 0.03, type: 'sine', gain: 0.006 * v, pan });
+        this._noise({ when: t, dur: 0.02, gain: 0.004 * v, type: 'highpass', freq: 3000, pan });
+        break;
+      case 'scan':
+        this._chime(t, 784, 0.02 * v, pan, 0.7, 1.6);
+        this._tone({ when: t, freq: 1568, dur: 1.4, type: 'sine', gain: 0.008 * v, pan, send: 0.8 });
+        break;
+      case 'pulse':
+        this._thud(t, 62, 0.07 * v, pan, 0.1);
+        this._tone({ when: t, freq: 186, endFreq: 220, dur: 0.18, type: 'sine', gain: 0.02 * v, pan, send: 0.15 });
+        break;
+      case 'lock':
+        this._noise({ when: t, dur: 0.025, gain: 0.022 * v, type: 'highpass', freq: 2600, pan });
+        this._chime(t + 0.01, 659, 0.025 * v, pan, 0.5, 0.9);
+        this._thud(t + 0.02, 104, 0.035 * v, pan);
+        break;
+      case 'release':
+        this._noise({ when: t, dur: 0.3, gain: 0.018 * v, type: 'bandpass', freq: 1200, endFreq: 300, q: 0.7, pan });
+        this._chime(t, 392, 0.018 * v, pan, 0.5, 1.4);
+        break;
+      case 'filterOn':
+        this._noise({ when: t, dur: 0.25, gain: 0.035 * v, type: 'bandpass', freq: 300, endFreq: 2400, q: 2.6, pan, send: 0.2 });
+        this._tone({ when: t + 0.02, freq: 220, endFreq: 520, dur: 0.22, type: 'triangle', gain: 0.018 * v, pan });
+        break;
+      case 'filterOff':
+        this._noise({ when: t, dur: 0.25, gain: 0.03 * v, type: 'bandpass', freq: 2000, endFreq: 300, q: 2.2, pan, send: 0.2 });
+        this._tone({ when: t, freq: 480, endFreq: 210, dur: 0.2, type: 'triangle', gain: 0.014 * v, pan });
+        break;
+      case 'phase':
+        this._tone({ when: t, freq: 600 + Math.round((opts.cents || 0) * 1.5), dur: 0.035, type: 'sine', gain: 0.012 * v, pan, send: 0.2 });
+        break;
+      case 'beat': {
+        const scale = [196, 220, 247, 294, 330, 392, 440, 494];
+        const f = scale[(opts.step || 0) % scale.length] * (opts.octave || 1);
+        this._tone({ when: t, freq: f, dur: 0.14, type: 'triangle', gain: 0.028 * v, pan, send: 0.25 });
+        this._thud(t, f / 2, 0.025 * v, pan);
+        this._noise({ when: t, dur: 0.02, gain: 0.008 * v, type: 'highpass', freq: 2500, pan });
+        break;
+      }
+      case 'transport':
+        this._noise({ when: t, dur: 0.04, gain: 0.02 * v, type: 'bandpass', freq: 800, pan });
+        this._tone({ when: t, freq: 72, endFreq: 96, dur: 0.3, type: 'sawtooth', gain: 0.018 * v, cutoff: 420, pan });
+        break;
+      case 'record':
+        this._noise({ when: t, dur: 0.14, gain: 0.015 * v, type: 'bandpass', freq: 2600, endFreq: 900, q: 0.6, pan });
+        this._chime(t + 0.05, 784, 0.012 * v, pan, 0.4, 0.8);
+        break;
+      case 'solve': {
+        this.duck(0.55, 1.4);
+        [523, 659, 784, 988].forEach((f, i) => {
+          this._tone({ when: t + i * 0.085, freq: f, dur: 0.5, type: 'triangle', gain: 0.033 * v, pan, send: 0.45 });
+          this._tone({ when: t + i * 0.085, freq: f / 2, dur: 0.6, type: 'sine', gain: 0.02 * v, pan });
+        });
+        this._thud(t, 70, 0.06 * v, pan);
+        this._noise({ when: t, dur: 0.8, gain: 0.012 * v, type: 'bandpass', freq: 1800, endFreq: 500, q: 0.6, pan, send: 0.4 });
+        break;
+      }
+      case 'restore': {
+        this.duck(0.35, 2.8);
+        this._riser(t, 48, 96, 1.1, 0.03 * v, pan, 0.4);
+        this._thud(t + 0.2, 62, 0.08 * v, pan);
+        this._thud(t + 0.55, 55, 0.075 * v, pan);
+        [262, 392, 523, 659].forEach((f, i) => {
+          this._tone({ when: t + 0.55 + i * 0.12, freq: f, dur: 2.2, type: 'sine', gain: 0.026 * v, pan, send: 0.8 });
+        });
+        this._chime(t + 0.9, 1046, 0.016 * v, pan, 0.85, 2.2);
+        this._noise({ when: t + 0.1, dur: 1.8, gain: 0.016 * v, type: 'bandpass', freq: 600, endFreq: 2400, q: 0.5, pan, send: 0.6 });
+        break;
+      }
+      case 'resonance': {
+        [55, 82.5, 110, 164.8].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = i % 2 ? 'triangle' : 'sine';
+          osc.frequency.value = f;
+          osc.detune.value = i * 3 - 4;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 420;
+          filter.Q.value = 0.7;
+          const env = this.ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t);
+          env.gain.linearRampToValueAtTime((0.028 * v) / (1 + i * 0.4), t + 1.2);
+          env.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+          osc.connect(filter);
+          filter.connect(env);
+          this._route(env, pan, 0.6);
+          osc.start(t);
+          osc.stop(t + 3.7);
+        });
+        this._noise({ when: t, dur: 3.2, gain: 0.012 * v, type: 'bandpass', freq: 300, endFreq: 1400, q: 0.5, pan, send: 0.5, attack: 0.8 });
+        break;
+      }
+      case 'discovery': {
+        this.duck(0.45, 2.2);
+        this._tone({ when: t, freq: 55, endFreq: 44, dur: 1.4, type: 'sawtooth', gain: 0.06 * v, cutoff: 230, pan });
+        this._riser(t, 120, 240, 0.7, 0.012 * v, pan, 0.5);
+        this._chime(t + 0.12, 784, 0.015 * v, pan, 0.8, 2.0);
+        this._tone({ when: t + 0.3, freq: 1174, dur: 1.8, type: 'sine', gain: 0.012 * v, pan, send: 0.9 });
+        this._noise({ when: t + 0.1, dur: 1.4, gain: 0.01 * v, type: 'bandpass', freq: 2400, endFreq: 500, q: 0.6, pan, send: 0.7 });
+        break;
+      }
       case 'power':
-        this._tone({ when: t, freq: 48, endFreq: 96, dur: 0.9, type: 'sawtooth', gain: 0.045 * v, cutoff: 300 });
-        this._noise({ when: t + 0.1, dur: 0.5, gain: 0.03 * v, type: 'bandpass', freq: 800, endFreq: 300 });
-        this._tone({ when: t + 0.55, freq: 220, endFreq: 330, dur: 0.25, type: 'triangle', gain: 0.03 * v });
+        this._riser(t, 42, 88, 0.9, 0.032 * v, pan, 0.3);
+        this._noise({ when: t + 0.1, dur: 0.55, gain: 0.02 * v, type: 'bandpass', freq: 800, endFreq: 300, q: 0.8, pan });
+        [0, 0.18, 0.36].forEach((d) => this._noise({ when: t + 0.6 + d, dur: 0.03, gain: 0.02 * v, type: 'highpass', freq: 2200, pan }));
+        this._tone({ when: t + 0.7, freq: 220, endFreq: 330, dur: 0.3, type: 'triangle', gain: 0.02 * v, pan });
+        break;
+      case 'wake':
+        this._riser(t, 36, 72, 2.2, 0.028 * v, pan, 0.5);
+        for (let i = 0; i < 5; i++) this._noise({ when: t + 0.4 + i * 0.28, dur: 0.04, gain: 0.022 * v, type: 'highpass', freq: 1900, pan });
+        this._chime(t + 1.2, 523, 0.012 * v, pan, 0.8, 2.4);
         break;
       case 'hint':
-        this._tone({ when: t, freq: 880, dur: 0.06, type: 'sine', gain: 0.026 * v });
-        this._tone({ when: t + 0.07, freq: 1174, dur: 0.06, type: 'sine', gain: 0.024 * v });
-        this._tone({ when: t + 0.14, freq: 1568, dur: 0.1, type: 'sine', gain: 0.02 * v, send: 0.4 });
+        this._tone({ when: t, freq: 880, dur: 0.06, type: 'sine', gain: 0.022 * v, pan });
+        this._tone({ when: t + 0.07, freq: 1174, dur: 0.06, type: 'sine', gain: 0.02 * v, pan });
+        this._tone({ when: t + 0.14, freq: 1568, dur: 0.12, type: 'sine', gain: 0.016 * v, pan, send: 0.4 });
+        this._tone({ when: t, freq: 220, endFreq: 330, dur: 0.18, type: 'sine', gain: 0.012 * v, pan });
         break;
       case 'type':
-        this._noise({ when: t, dur: 0.012, gain: 0.012 * v, type: 'highpass', freq: 2600 });
+        this._noise({ when: t, dur: 0.012, gain: 0.01 * v, type: 'highpass', freq: 2600, pan });
         break;
       case 'save':
-        this._tone({ when: t, freq: 523, dur: 0.1, type: 'sine', gain: 0.03 * v });
-        this._tone({ when: t + 0.1, freq: 784, dur: 0.22, type: 'sine', gain: 0.026 * v, send: 0.3 });
+        this._chime(t, 523, 0.014 * v, pan, 0.4, 0.8);
+        this._chime(t + 0.12, 784, 0.012 * v, pan, 0.5, 1.1);
         break;
       case 'objective':
-        this._tone({ when: t, freq: 392, endFreq: 523, dur: 0.22, type: 'triangle', gain: 0.035 * v, send: 0.35 });
+        this._tone({ when: t, freq: 392, endFreq: 523, dur: 0.2, type: 'triangle', gain: 0.024 * v, pan, send: 0.3 });
+        this._chime(t + 0.14, 784, 0.01 * v, pan, 0.35, 0.7);
         break;
       case 'alarm':
-        this._tone({ when: t, freq: 540, endFreq: 400, dur: 0.3, type: 'square', gain: 0.025 * v, cutoff: 1200 });
-        this._tone({ when: t + 0.34, freq: 540, endFreq: 400, dur: 0.3, type: 'square', gain: 0.025 * v, cutoff: 1200 });
+        this._tone({ when: t, freq: 540, endFreq: 410, dur: 0.28, type: 'square', gain: 0.02 * v, cutoff: 1100, pan });
+        this._tone({ when: t + 0.32, freq: 540, endFreq: 410, dur: 0.28, type: 'square', gain: 0.02 * v, cutoff: 1100, pan });
         break;
       case 'ending':
-        this._tone({ when: t, freq: 65, dur: 3.2, type: 'sine', gain: 0.08 * v });
-        this._tone({ when: t + 0.15, freq: 392, dur: 2.8, type: 'triangle', gain: 0.03 * v, send: 0.6 });
-        this._tone({ when: t + 0.45, freq: 587, dur: 2.4, type: 'sine', gain: 0.022 * v, send: 0.6 });
+        this._tone({ when: t, freq: 65, dur: 3.2, type: 'sine', gain: 0.07 * v, pan });
+        [392, 523, 587, 784].forEach((f, i) =>
+          this._tone({ when: t + 0.15 + i * 0.2, freq: f, dur: 2.6, type: 'sine', gain: 0.02 * v, pan, send: 0.7 })
+        );
+        this._noise({ when: t, dur: 2.4, gain: 0.01 * v, type: 'bandpass', freq: 1800, endFreq: 400, q: 0.6, pan, send: 0.8, attack: 0.6 });
+        break;
+      case 'sonar':
+        this._chime(t, 740, 0.02 * v, pan, 0.95, 2.2);
+        this._tone({ when: t, freq: 370, dur: 1.8, type: 'sine', gain: 0.01 * v, pan, send: 0.95 });
+        break;
+      case 'creak':
+        this._noise({ when: t, dur: 0.7, gain: 0.014 * v, type: 'bandpass', freq: 180, endFreq: 260, q: 2.2, pan, attack: 0.2 });
+        this._noise({ when: t + 0.15, dur: 0.4, gain: 0.006 * v, type: 'bandpass', freq: 520, endFreq: 340, q: 3, pan });
+        break;
+      case 'clank':
+        this._chime(t, 240, 0.007 * v, pan, 0.5, 0.7);
+        this._noise({ when: t, dur: 0.06, gain: 0.014 * v, type: 'lowpass', freq: 900, pan });
+        this._thud(t, 70, 0.012 * v, pan);
+        break;
+      case 'ambientPing':
+        this._chime(t, 1320, 0.005 * v, pan, 0.9, 1.6);
+        break;
+      case 'data':
+        for (let i = 0; i < 4; i++) {
+          this._tone({ when: t + i * 0.03, freq: 1200 + Math.random() * 1800, dur: 0.014, type: 'square', gain: 0.004 * v, pan });
+        }
         break;
       default:
         break;

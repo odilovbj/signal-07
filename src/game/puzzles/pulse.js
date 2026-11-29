@@ -40,6 +40,10 @@ export class PulsePuzzle extends PuzzleBase {
       help: '[←→] SWEEP   [SPACE] FILTER   [E] LOCK   [R] CLEAR',
       hintText:
         'The trace repeats itself. Sweep the gate until it sits on a burst, then lock three peaks. Equal gaps mean you found the period.',
+      hintText2:
+        'Space engages the noise filter. Each burst has a strong centre — lock three of them with equal spacing.',
+      hintText3:
+        'The bursts are identical and evenly spaced. Lock the first three; if the gaps mismatch, press R and try again.',
       ...opts,
     });
     this.gate = 18;
@@ -79,7 +83,7 @@ export class PulsePuzzle extends PuzzleBase {
     if (input.isDown('right')) this.gate = Math.min(N - 3, this.gate + speed * dt);
     if (input.wasPressed('advance')) {
       this.filter = !this.filter;
-      audio?.sfx('tune', { cents: this.filter ? 300 : 0 });
+      audio?.sfx(this.filter ? 'filterOn' : 'filterOff');
       this.say(this.filter ? 'NOISE FILTER ENGAGED' : 'NOISE FILTER DISENGAGED', C.cyan);
     }
     // audible sense of proximity to a peak
@@ -117,6 +121,7 @@ export class PulsePuzzle extends PuzzleBase {
     if (bestV < 0.42) {
       audio?.sfx('deny');
       this.say('NO STABLE PEAK UNDER GATE', C.rose);
+      audio?.sfx('glitch', { volume: 0.35, pan: (this.gate / N) * 1.2 - 0.6 });
       return;
     }
     let sum = 0;
@@ -137,7 +142,7 @@ export class PulsePuzzle extends PuzzleBase {
     this.locks.push(best);
     this.locks.sort((a, b) => a - b);
     this.lockFlash = 1;
-    audio?.sfx('pulse');
+    audio?.sfx('lock', { pan: (best / N) * 1.2 - 0.6 });
     if (this.locks.length < 3) {
       this.say(`PEAK LOCKED · ${this.locks.length}/3`, C.amberLite);
       return;
@@ -149,6 +154,7 @@ export class PulsePuzzle extends PuzzleBase {
     } else {
       audio?.sfx('deny');
       this.say(`SPACING MISMATCH · ${Math.round(gaps[0])} vs ${Math.round(gaps[1])} — REALIGN`, C.rose, 3.2);
+      audio?.sfx('glitch', { volume: 0.45 });
       this.locks.pop();
       this.lockFlash = 0;
     }

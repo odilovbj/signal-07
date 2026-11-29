@@ -139,6 +139,25 @@ for (let i = 0; i < 8; i++) {
   await page.keyboard.press('KeyE');
   await wait(180);
 }
+await page.keyboard.press('KeyH');
+await wait(350);
+const hintTwo = await page.evaluate(() => window.__SIGNAL07__?.scene?.hintLevels?.m1 ?? 0);
+check('hint escalates to tier 2', hintTwo === 2, String(hintTwo));
+for (let i = 0; i < 8; i++) {
+  if (!(await page.evaluate(() => !!window.__SIGNAL07__?.scene?.dialogue?.open))) break;
+  await page.keyboard.press('KeyE');
+  await wait(180);
+}
+await page.keyboard.press('KeyH');
+await wait(350);
+const hintThree = await page.evaluate(() => window.__SIGNAL07__?.scene?.hintLevels?.m1 ?? 0);
+check('hint escalates to tier 3', hintThree === 3, String(hintThree));
+await shot('33b-hint-tier3');
+for (let i = 0; i < 8; i++) {
+  if (!(await page.evaluate(() => !!window.__SIGNAL07__?.scene?.dialogue?.open))) break;
+  await page.keyboard.press('KeyE');
+  await wait(180);
+}
 await page.keyboard.press('Tab');
 await wait(400);
 let journal = await page.evaluate(() => !!window.__SIGNAL07__?.scene?.journal);

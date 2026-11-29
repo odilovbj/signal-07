@@ -6,6 +6,9 @@ damaged biological signals, and discover what "THE SILENCE" really was.
 
 **Find the signal. Restore the truth.**
 
+**v1.1 "Resonance" update:** a designed spatial soundscape, living station
+signals, the cinematic First Resonance restoration, and three-tier PIP hints.
+
 ![SIGNAL 07 title screen](docs/media/title.png)
 
 ## Play
@@ -45,6 +48,16 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
   3. *THE MISSING RHYTHM* — reconstruct a damaged beat pattern from archive
      evidence, hear the loop, and repair it.
 - **A finale** at the Lumen Core with a real, recorded decision and two endings.
+- **The First Resonance:** solving a signal is a station-wide event — the room
+  dims, rings of light spread from the terminal, the save-slot music ducks under
+  a sub-heavy bloom, and the station stays "awake" afterwards with warmer
+  ambience, brighter light pools, visible pulse rings and reactive consoles.
+- **A designed sound language:** layered, spatial SFX for tuning, locking,
+  filtering, phase alignment, beats, restoration and discoveries, plus per-room
+  ambience beds and random distant station life. All synthesized, no audio files.
+- **Three-tier PIP hints:** observations first, then direction, then explicit
+  reasoning — both in the field and live inside each puzzle terminal, with a
+  visible `HINT n/3` indicator.
 - **A connected station** of six hand-authored rooms: airlock, operations hub,
   signal lab, bio lab, archive and reactor core.
 - **PIP**, a floating companion with mood states, contextual hints, reactions,
@@ -64,6 +77,7 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 | ![Operations hub](docs/media/ops.png) | ![Pulse puzzle](docs/media/pulse.png) |
 | ![Phase comparison](docs/media/compare.png) | ![Rhythm reconstruction](docs/media/rhythm.png) |
 | ![Field journal](docs/media/journal.png) | ![The core decision](docs/media/ending.png) |
+| ![The First Resonance](docs/media/resonance.png) | ![Three-tier PIP hint](docs/media/hint.png) |
 
 ## Technology
 
@@ -96,7 +110,7 @@ src/
 tests/unit/                save, settings, missions, puzzle logic
 tests/e2e/                 browser smoke, UI and full playthrough
 tools/check.mjs            static project check
-docs/                      design, architecture, licenses, QA
+docs/                      design, elevation plan, architecture, QA, changelog, licenses
 ```
 
 ## Testing
@@ -104,7 +118,7 @@ docs/                      design, architecture, licenses, QA
 ```bash
 npm test             # 23 unit tests (Node)
 npm run check        # syntax + import + asset checks
-npm run test:e2e     # headless Chromium: smoke + UI + full playthrough
+npm run test:e2e     # 25 UI checks + 17 full-playthrough checks in Chromium
 npm run test:e2e:ui  # UI flows only
 ```
 

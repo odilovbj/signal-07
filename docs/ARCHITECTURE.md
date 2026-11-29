@@ -77,13 +77,31 @@ Progress flags of note: `pulse_restored`, `compare_restored`,
 ## Audio
 
 `core/audio.js` lazily creates an AudioContext on the first gesture. It builds a
-master compressor, separate music/SFX buses and a damped delay. A lookahead
-scheduler renders an original ambient score from chord tables; all effects are
-synthesized (oscillator envelopes and filtered noise). Music themes change per
-room; the game remains fully playable if audio is blocked.
+master compressor, separate music/SFX buses, a damped music delay and a dedicated
+effect echo on the SFX bus. A lookahead scheduler renders an original ambient
+score from chord tables; every effect is synthesized from oscillator envelopes,
+filtered noise, inharmonic metallic partials, sub-bass impacts and risers.
+
+The engine adds:
+
+- **Ambience beds** — per-room noise colour plus a low electrical hum with a slow
+  LFO. Profiles include station, signal lab, bio lab, archive, reactor, storm,
+  core and brighter `_awake` variants used after the first signal is restored.
+- **Spatial panning** — doors, footsteps, interactions, puzzle locks and ambient
+  events are placed left/right by world position or alternating foot.
+- **Music ducking** — big restoration/discovery cues briefly lower the score.
+- **Signal language** — tune, scan, lock, phase, beat, filter, restore,
+  resonance and wake cues give the analysis terminals a recognizable voice.
+- **Random station life** — distant creaks, clanks and pings scheduled between
+  music and ambience.
+
+All of it is optional: if WebAudio is blocked the game stays fully playable and
+silent, and every cue is governed by the SFX/music/master settings.
 
 ## QA hooks
 
 `window.__SIGNAL07__` exposes the current scene. With `?qa` in the URL it also
-exposes deterministic helpers used by tests: `debug.state()`, `debug.teleport()`
-and `debug.goRoom()`. These are absent in normal play.
+exposes deterministic helpers used by tests: `debug.state()`, `debug.teleport()`,
+`debug.goRoom()`, `debug.setFlag()` and `debug.addEvidence()`. These are absent
+in normal play. `debug.state()` also exposes the active puzzle's hint stage and
+whether the resonance sequence is running.

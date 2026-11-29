@@ -133,6 +133,7 @@ export class TitleScene {
     }
     this.app.audio.musicWanted = 'title';
     this.app.audio.setTheme?.('title');
+    this.app.audio.setAmbience?.('storm');
   }
 
   update(dt, app, blocked) {
@@ -193,7 +194,7 @@ export class TitleScene {
     if (this.rippleTimer <= 0) {
       this.rippleTimer = 1.4 + Math.random() * 1.8;
       this.ripples.push({ x: 292, y: 128, t: 0 });
-      app.audio.sfx('tune', { cents: 900, volume: 0.5 });
+      app.audio.sfx('sonar', { volume: 0.32, pan: 0.35 });
     }
     for (const r of this.ripples) r.t += dt;
     this.ripples = this.ripples.filter((r) => r.t < 3.2);

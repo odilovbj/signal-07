@@ -122,6 +122,69 @@ export const LINES = {
     { text: 'Whatever you choose, I will log it. Someone should know what happened here.', mood: 'idle' },
   ],
 };
+export const HINT_TIERS = {
+  m1: [
+    [{ text: 'That console is warm. Someone was working here when the Silence began.', mood: 'worry' }],
+    [
+      {
+        text: 'Space filters the noise. Each burst has a strong centre — lock three of them with equal spacing.',
+        mood: 'talk',
+      },
+    ],
+    [
+      {
+        text: 'The same burst appears four times, evenly spaced. Lock the first three peaks; if the gaps mismatch, press R and try again.',
+        mood: 'think',
+      },
+    ],
+  ],
+  m2: [
+    [{ text: 'The culture tank is pulsing in time with something deeper in the station.', mood: 'think' }],
+    [
+      {
+        text: 'Trace B is buried under carrier noise. HIGH isolates it; then slide the phase until the waves overlap.',
+        mood: 'talk',
+      },
+    ],
+    [
+      {
+        text: 'Set the band to HIGH, slide Trace B until the coincidence meter passes 90%, then commit with E.',
+        mood: 'think',
+      },
+    ],
+  ],
+  m3: [
+    [{ text: 'Two beats survived: the first and the third. Your job is the quiet one.', mood: 'think' }],
+    [
+      {
+        text: 'Press P to hear the loop. The archive says the intervals are two, three, three — and the loop closes on itself.',
+        mood: 'talk',
+      },
+    ],
+    [
+      {
+        text: 'Select step 6 and press Space. The intervals should read 2 · 3 · 3; then commit with E.',
+        mood: 'think',
+      },
+    ],
+  ],
+  m4: [
+    [{ text: 'The core hatch is south of the hub. Whatever waits down there already knows you are coming.', mood: 'worry' }],
+    [
+      {
+        text: 'The crew is not gone, Kade. They are inside the rhythm. The interface is waiting for a decision.',
+        mood: 'worry',
+      },
+    ],
+    [
+      {
+        text: 'Approach the core interface and answer it. Whatever you choose will be recorded.',
+        mood: 'think',
+      },
+    ],
+  ],
+};
+
 export const FLAVOR = {
   air_log: [
     { text: 'STATION LOG · LAST ENTRY. "All departments report a synchronized quiet in the cultures. Not a loss of signal. A pause."', mood: 'think' },

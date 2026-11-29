@@ -6,8 +6,8 @@
 | --- | --- | --- | --- |
 | Static check | `npm run check` | 39 JS files parsed, local imports resolve, 107 font glyphs validated, 6 room maps/doors/spawns validated | pass |
 | Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, all three puzzle algorithms | 23/23 |
-| UI e2e | `npm run test:e2e:ui` | Title, settings (audio sliders, reduced motion, persistence), controls, pause, pause settings, journal open/close, hints, 16:9 scaling, continue state, new-game confirmation, corrupt save, audio context, frame pacing | 23/23 |
-| Playthrough | `npm run test:e2e:play` | New game → real door traversal → three puzzles solved with keyboard input → all evidence → ending choice → credits → reload → Continue | 15/15 |
+| UI e2e | `npm run test:e2e:ui` | Title, settings, controls, pause, journal, three-tier hints, 16:9 scaling, continue, new-game confirmation, corrupt save, audio context, frame pacing | 25/25 |
+| Playthrough | `npm run test:e2e:play` | New game → real door traversal → puzzle hint tiers → three puzzles solved → First Resonance → all evidence → ending → credits → reload → Continue | 17/17 |
 | Smoke | `npm run smoke` | Boot, title, new game, walk airlock → ops → signal lab, screenshots | pass |
 
 `npm run test:e2e` starts the static server when needed and runs the UI and
@@ -36,6 +36,10 @@ playthrough suites in headless Chromium. Screenshots are written to
   positions now fall back to a safe point.
 - A transient render error used to freeze the game permanently; the shell now
   retries after four seconds and logs the original stack.
+- The puzzle hint strip was drawn before the waveform and was covered by it;
+  hints now render as a final overlay with a clear `HINT n/3` header.
+- Hints had a cooldown that made repeated presses feel unresponsive; tiers now
+  advance immediately after the previous hint is dismissed.
 
 ## Manual checks performed
 
@@ -46,6 +50,8 @@ playthrough suites in headless Chromium. Screenshots are written to
 - Pause/resume, save feedback, manual save, return to title, Continue, new game
   confirmation, settings persistence across reloads.
 - Reduced motion and high-contrast modes; text speed variations; volume sliders.
+- All three hint tiers in the field and inside a live puzzle; resonance sequence
+  completion; awake ambience after M1; spatial door/step/interaction audio.
 - Journal tabs (mission/evidence/controls), map state, locked core marker.
 - Ending: both options reachable; chosen ending persisted with E07; credits and
   return to title.
@@ -71,6 +77,7 @@ playthrough suites in headless Chromium. Screenshots are written to
 - [x] Save/load round-trip and corrupt-save handling
 - [x] No console errors in automated flows
 - [x] Volume, motion, contrast and text-speed settings
+- [x] Layered SFX, per-room ambience, spatial cues, music ducking
 - [x] Static build served over HTTP
 - [x] Original assets and documented licenses
 - [ ] Cross-browser spot check (Firefox/Safari) before public launch

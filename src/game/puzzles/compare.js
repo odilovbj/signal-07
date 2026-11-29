@@ -31,12 +31,17 @@ export class ComparePuzzle extends PuzzleBase {
       help: '[←→] SHIFT B   [SPACE] BAND   [E] COMMIT',
       hintText:
         'Trace B is buried under carrier noise. Sweep the band filter until B resolves, then slide it until both waveforms sit on top of each other.',
+      hintText2:
+        'Cycle the band with Space until Trace B resolves — HIGH carries the cleanest copy. Use the arrows to slide its phase.',
+      hintText3:
+        'Set the filter to HIGH, slide Trace B until the coincidence meter passes 90%, then commit with E.',
       ...opts,
     });
     this.band = 0;
     this.offset = 34;
     this.signal = buildCompare();
     this.toneTimer = 0;
+    this.nearLock = false;
     this.solvedAt = 0;
   }
 
@@ -74,7 +79,7 @@ export class ComparePuzzle extends PuzzleBase {
     }
     if (input.wasPressed('advance')) {
       this.band = (this.band + 1) % BANDS.length;
-      audio?.sfx('tune', { cents: this.band * 240 });
+      audio?.sfx(this.band === 2 ? 'filterOn' : 'filterOff');
       this.say(`BAND FILTER · ${BANDS[this.band]}`, this.clarity() > 0.9 ? C.cyan : C.mist);
     }
     if (input.wasPressed('interact') || input.wasPressed('confirm')) {
@@ -82,6 +87,7 @@ export class ComparePuzzle extends PuzzleBase {
       if (this.clarity() < 0.9) {
         audio?.sfx('deny');
         this.say('CARRIER NOISE IS STILL OBSCURING TRACE B', C.rose);
+        audio?.sfx('glitch', { volume: 0.35 });
         return;
       }
       if (corr < 0.9) {
@@ -90,6 +96,7 @@ export class ComparePuzzle extends PuzzleBase {
         return;
       }
       this.solvedAt = this.time;
+      audio?.sfx('lock');
       this.finish();
     }
   }
@@ -98,7 +105,14 @@ export class ComparePuzzle extends PuzzleBase {
     this.toneTimer -= dt;
     if (this.toneTimer > 0) return;
     this.toneTimer = 0.12;
-    audio?.sfx('tune', { cents: Math.round(this.correlation() * 900) });
+    const corr = this.correlation();
+    audio?.sfx('phase', { cents: Math.round(corr * 900) });
+    if (corr > 0.91 && !this.nearLock) {
+      this.nearLock = true;
+      audio?.sfx('lock', { volume: 0.4 });
+    } else if (corr < 0.8) {
+      this.nearLock = false;
+    }
   }
   draw(ctx) {
     this.drawFrame(ctx);
