@@ -4,14 +4,15 @@
 
 | Suite | Command | Coverage | Result |
 | --- | --- | --- | --- |
-| Static check | `npm run check` | 40 JS files parsed, local imports resolve, 107 font glyphs validated, 6 room maps/doors/spawns validated | pass |
-| Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, signal-memory derivation, all three puzzle algorithms | 27/27 |
+| Static check | `npm run check` | 44 JS files parsed, local imports resolve, 107 font glyphs validated, 8 room maps/doors/spawns validated | pass |
+| Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, signal-memory derivation, network unlocks, deterministic investigations, achievements, all three puzzle algorithms | 36/36 |
 | UI e2e | `npm run test:e2e:ui` | Title, settings, controls, pause, journal, signal-memory tab, three-tier hints, puzzle hint affordance, 16:9 scaling, continue, new-game confirmation, corrupt save, audio context, frame pacing | 26/26 |
 | Playthrough | `npm run test:e2e:play` | New game → real door traversal → puzzle hint tiers → three puzzles solved → First Resonance transmission → all evidence → signal-memory archive → ending → credits → reload → Continue | 19/19 |
+| Network | `npm run test:e2e:network` | Network travel to both remote decks, remote records, scanner purchase, JOBS acceptance, seeded survey completion, scanner-filter benefit, one-time rewards, transmission recovery, refresh persistence | 13/13 |
 | Smoke | `npm run smoke` | Boot, title, new game, walk airlock → ops → signal lab, screenshots | pass |
 
-`npm run test:e2e` starts the static server when needed and runs the UI and
-playthrough suites in headless Chromium. Screenshots are written to
+`npm run test:e2e` starts the static server when needed and runs the UI,
+playthrough and network suites in headless Chromium. Screenshots are written to
 `tests/e2e/shots/` for visual review.
 
 ## Defects found during QA and fixed
@@ -45,7 +46,7 @@ playthrough suites in headless Chromium. Screenshots are written to
 
 - Full playthrough in Chromium at 1152×648 and 900×600.
 - Door transitions both directions; locked doors and their PIP lines.
-- All six rooms loaded, all interactables responded with either flavour,
+- All eight rooms loaded, all interactables responded with either flavour,
   evidence, power routing, a puzzle or the finale.
 - Pause/resume, save feedback, manual save, return to title, Continue, new game
   confirmation, settings persistence across reloads.
@@ -53,8 +54,12 @@ playthrough suites in headless Chromium. Screenshots are written to
 - All three hint tiers in the field and inside a live puzzle; resonance sequence
   completion; unknown transmission panel and message; awake ambience after M1;
   spatial door/step/interaction audio.
-- Journal tabs (mission/evidence/signals/controls), all three signal-memory cards
-  in locked and restored states, memory-link summary, map state, core marker.
+- Journal tabs (mission/evidence/signals/network/jobs/controls), all three
+  signal-memory cards in locked and restored states, memory-link summary, network
+  travel to both remote decks, scanner purchase, investigation board, seeded
+  survey completion, transmission recovery, achievement toasts.
+- Both new facilities: Biosphere and Observatory movement, collisions, uplinks,
+  flavour interactions and E08/E09 records.
 - Ending: both options reachable; chosen ending persisted with E07; credits and
   return to title.
 - Corrupted save disabled Continue and displayed a warning.

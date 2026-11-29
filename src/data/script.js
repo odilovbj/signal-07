@@ -54,6 +54,22 @@ export const EVIDENCE = {
     body:
       'The core was never a power source. It is a relay: every living thing on the station contributes to one shared rhythm. The crew did not vanish. They are still inside it, keeping time.',
   },
+  E08: {
+    id: 'E08',
+    title: 'THE SEED ARCHIVE',
+    source: 'THE BIOSPHERE',
+    body:
+      'The greenhouse did not survive on automation. The seed vault was opened by hand, one drawer at a time. Every plant here was chosen to keep a different interval of the Lumen phrase alive.',
+    note: 'Inspect the glass specimen in the Biosphere.',
+  },
+  E09: {
+    id: 'E09',
+    title: 'THE SOLAR ECHO',
+    source: 'THE OBSERVATORY',
+    body:
+      'The observatory has been recording the same light pattern for seventeen years. It is not a star. The signal is being reflected back from something moving beyond the Lumen Network\'s mapped range.',
+    note: 'Examine the observation lens in the Observatory.',
+  },
 };
 
 export const ASSIGNMENT = [
@@ -295,6 +311,42 @@ export const FLAVOR = {
   ],
   core_pod2_scan: [
     { text: 'Another empty pod. Eleven of them line the sublevel, all opened from within.', mood: 'worry' },
+  ],
+  bio2_specimen: [
+    { text: 'A glass case holds a single living culture. It pulses in the old Lumen interval — two, three, three.', mood: 'surprise' },
+    { text: 'The label is handwritten: KEEP THIS ONE ALIVE. Under it, someone has added: IT REMEMBERS US.', mood: 'worry' },
+  ],
+  bio2_irrigation: [
+    { text: 'The irrigation valve is still half open. Water has been moving through these beds for seventeen years without a caretaker.', mood: 'idle' },
+    { text: 'The pressure gauge is steady. Something down here has been maintaining the loop.', mood: 'think' },
+  ],
+  bio2_canopy: [
+    { text: 'Through the canopy glass: a slow green aurora over the old antenna field. The plants turn toward it.', mood: 'curious' },
+  ],
+  bio2_pod: [
+    { text: 'A seed vault pod, sealed and labelled with a date. Inside, the seeds are arranged in a spiral.', mood: 'think' },
+  ],
+  bio2_shelf: [
+    { text: 'The seed index lists 4,912 species. Eleven are marked with a tiny amber pulse.', mood: 'worry' },
+  ],
+  obs_lens: [
+    { text: 'The observation lens is trained on a point with no catalogued star. The tracking record is seventeen years long.', mood: 'surprise' },
+    { text: 'Every line ends with the same hand-written note: IT IS STILL MOVING.', mood: 'worry' },
+  ],
+  obs_scope: [
+    { text: 'The instrument ring turns a fraction of a degree every minute. It is following something the chart does not name.', mood: 'think' },
+  ],
+  obs_chart: [
+    { text: 'A star chart covered in annotations. One repeating path has been traced in amber, then crossed out, then traced again.', mood: 'curious' },
+  ],
+  obs_shelf: [
+    { text: 'Telemetry racks, still warm. The observatory has been listening to the same point for longer than the Silence.', mood: 'worry' },
+  ],
+  obs_window: [
+    { text: 'Beyond the glass, the planet\'s night side is dark except for one slow pulse of cyan beneath the clouds.', mood: 'surprise' },
+  ],
+  net_uplink: [
+    { text: 'The network uplink is online. The Lumen map is available in your journal under NETWORK.', mood: 'talk' },
   ],
 };
 // END

@@ -19,6 +19,15 @@ import { px, hline, radialLight, fullScreenScanlines, circleRing } from '../art/
 import { font } from '../art/font.js';
 import { writeSave } from '../core/save.js';
 import { FLAVOR, EVIDENCE, ASSIGNMENT, LINES, HINT_TIERS } from '../data/script.js';
+import {
+  LOCATION_BY_ID,
+  isLocationUnlocked,
+  addResearch,
+  syncAchievements,
+  levelFor,
+} from '../data/network.js';
+import { SURVEY_POINTS, transmissionFor } from '../data/investigations.js';
+
 import { Menu } from './menu.js';
 import {
   currentMission,
@@ -259,6 +268,8 @@ export class GameScene {
 
   _ambientMood() {
     if (this.room.id === 'reactor') return 'worry';
+    if (this.room.id === 'observatory') return 'think';
+    if (this.room.id === 'biosphere') return 'curious';
     if (this.save.flags.rhythm_restored) return 'think';
     return 'idle';
   }
@@ -271,15 +282,31 @@ export class GameScene {
   }
 
   _ambienceProfile() {
-    const map = { ops: 'station', lab: 'lab', bio: 'bio', archive: 'archive', reactor: 'reactor' };
+    const map = {
+      ops: 'station',
+      lab: 'lab',
+      bio: 'bio',
+      archive: 'archive',
+      observatory: 'observatory',
+      reactor: 'reactor',
+    };
     const base = map[this.room.ambience] || 'station';
     return this.save.flags.pulse_restored ? `${base}_awake` : base;
   }
 
   _updatePrompt() {
     const near = this.room.nearestInteractable(this.player.x, this.player.y, 30);
-    this.promptTarget = near;
-    this.hud.prompt = near ? near.label : null;
+    const point = this._contractSurveyPoint();
+    let target = near;
+    if (point) {
+      const d = Math.hypot(this.player.x - point.x, this.player.y - point.y);
+      const nearD = near ? Math.hypot(this.player.x - near.x, this.player.y - near.y) : Infinity;
+      if (d < 30 && d < nearD) {
+        target = { id: 'survey_node', x: point.x, y: point.y, label: 'DEPLOY SURVEY TERMINAL', radius: 30 };
+      }
+    }
+    this.promptTarget = target;
+    this.hud.prompt = target ? target.label : null;
   }
 
   // ---- doors ------------------------------------------------------------
@@ -377,6 +404,38 @@ export class GameScene {
       fn();
       return true;
     };
+    if (id === 'biosphere' && !flags.biosphere_arrived) {
+      flags.biosphere_arrived = true;
+      this._checkAchievements();
+      this._seq([
+        {
+          dialogue: [
+            {
+              text: 'The greenhouse is still breathing. Whatever happened here, the plants were never told to stop. The Lumen phrase is in their growth rings.',
+              mood: 'curious',
+            },
+          ],
+          title: 'PIP · BIOSPHERE',
+        },
+      ]);
+      return;
+    }
+    if (id === 'observatory' && !flags.observatory_arrived) {
+      flags.observatory_arrived = true;
+      this._checkAchievements();
+      this._seq([
+        {
+          dialogue: [
+            {
+              text: 'The array is tracking something that is not on the chart. It has been moving for seventeen years, and it is still moving.',
+              mood: 'worry',
+            },
+          ],
+          title: 'PIP · OBSERVATORY',
+        },
+      ]);
+      return;
+    }
     if (id === 'signal_lab' && mission?.id === 'm1') {
       if (once('m1_entered', () => this._seq([{ dialogue: LINES.m1Brief }]))) return;
     }
@@ -543,6 +602,10 @@ export class GameScene {
     const pan = Math.max(-0.7, Math.min(0.7, (target.x - this.player.x) / 160));
     this.lastInteractPan = pan;
     this.app.audio.sfx('ui_confirm', { volume: 0.5, pan });
+    if (id === 'survey_node') return this._startContractPuzzle();
+    if (id === 'net_uplink') return this._openJournal(3);
+    if (id === 'bio2_specimen') return this._readRecord('E08');
+    if (id === 'obs_lens') return this._readRecord('E09');
     if (id === 'sig_terminal') return this._missionTerminal('m1', 'pulse', LINES.m1Warm, 'TERMINAL 1');
     if (id === 'bio_terminal') return this._missionTerminal('m2', 'compare', LINES.m2Warm, 'TERMINAL 2');
     if (id === 'arch_reader') return this._missionTerminal('m3', 'rhythm', LINES.m3Warm, 'TERMINAL 3');
@@ -635,6 +698,8 @@ export class GameScene {
     this.save.mission = this.mission?.id || 'm4';
     const ev = EVIDENCE[map.evidence];
     if (!this.save.evidence.includes(map.evidence)) this.save.evidence.push(map.evidence);
+    this._awardResearch(60, 2, 'campaign_' + map.flag);
+    this._checkAchievements();
     this._shake(3);
     const resonanceFx = {
       pulse: { x: 121, y: 96, color: C.cyan, label: 'THE FIRST RESONANCE' },
@@ -678,7 +743,13 @@ export class GameScene {
   _readRecord(id) {
     const ev = EVIDENCE[id];
     const has = this.save.evidence.includes(id);
-    const key = { E04: 'arch_shelf_a', E05: 'arch_shelf_b', E06: 'arch_shelf_c' }[id];
+    const key = {
+      E04: 'arch_shelf_a',
+      E05: 'arch_shelf_b',
+      E06: 'arch_shelf_c',
+      E08: 'bio2_specimen',
+      E09: 'obs_lens',
+    }[id];
     const pages = FLAVOR[key] || [];
     this._seq([
       { dialogue: pages },
@@ -691,6 +762,174 @@ export class GameScene {
         }
       },
     ]);
+  }
+
+  // ---- field research and the Lumen Network -----------------------------
+  get activeContract() {
+    return this.save.contracts?.active || null;
+  }
+
+  _awardResearch(xp, credits, key = '') {
+    if (key) {
+      const guard = 'xp_' + key;
+      if (this.save.flags[guard]) return null;
+      this.save.flags[guard] = true;
+    }
+    const before = levelFor(this.save.research?.xp || 0);
+    const reward = addResearch(this.save, xp, credits);
+    if (reward.level > before) {
+      this.hud.toast(`RESEARCH LEVEL ${reward.level} · ${reward.level >= 3 ? 'SENIOR ACCESS' : 'FIELD CLEARANCE'}`, {
+        accent: C.cyan,
+        life: 5,
+      });
+      this.app.audio.sfx('discovery', { volume: 0.65 });
+    }
+    this._autosave();
+    return reward;
+  }
+
+  _checkAchievements() {
+    const unlocked = syncAchievements(this.save);
+    if (!unlocked.length) return;
+    for (const achievement of unlocked.slice(0, 2)) {
+      this.hud.toast(`ACHIEVEMENT · ${achievement.name}`, { accent: C.amber, life: 5 });
+    }
+    this.app.audio.sfx('discovery', { volume: 0.55 });
+    this._autosave();
+  }
+
+  acceptContract(offer) {
+    if (!offer || this.activeContract || !isLocationUnlocked(this.save, offer.room)) return false;
+    this.save.contracts.active = { ...offer };
+    this.journal = null;
+    this.mode = 'play';
+    this._autosave();
+    this.app.audio.sfx('terminal');
+    const loc = LOCATION_BY_ID[offer.room];
+    this.hud.toast(`INVESTIGATION ACCEPTED · ${loc.name}`, { accent: C.cyan, life: 5 });
+    this._seq([
+      {
+        dialogue: [
+          {
+            text: `Field investigation logged: ${offer.title}. ${offer.objective} The survey point is in ${loc.name}. I have marked it on the network map.`,
+            mood: 'curious',
+          },
+        ],
+        title: 'PIP · INVESTIGATION BOARD',
+      },
+    ]);
+    return true;
+  }
+
+  travelTo(roomId) {
+    const loc = LOCATION_BY_ID[roomId];
+    if (!loc || roomId === this.room?.id) return false;
+    if (!isLocationUnlocked(this.save, roomId)) {
+      this.app.audio.sfx('locked');
+      this.hud.toast(`ACCESS SEALED · ${loc.hint || 'COMPLETE THE INVESTIGATION'}`, { accent: C.rose, life: 4 });
+      return false;
+    }
+    this.journal = null;
+    this.mode = 'play';
+    this.app.audio.sfx('terminal', { volume: 0.45 });
+    this._beginRoomFade({ side: 'north', to: roomId, spawn: loc.spawn });
+    return true;
+  }
+
+  buyScanner() {
+    if (this.save.upgrades.includes('scanner')) return false;
+    if ((this.save.research?.credits || 0) < 3) {
+      this.app.audio.sfx('deny');
+      return false;
+    }
+    this.save.research.credits -= 3;
+    this.save.upgrades.push('scanner');
+    this._autosave();
+    this.hud.toast('SIGNAL SCANNER CALIBRATED · SURVEYS START FILTERED', { accent: C.cyan, life: 5 });
+    this.app.audio.sfx('power');
+    return true;
+  }
+
+  _contractSurveyPoint() {
+    const active = this.activeContract;
+    if (!active || active.room !== this.room?.id) return null;
+    return SURVEY_POINTS[this.room.id] || null;
+  }
+
+  _startContractPuzzle() {
+    const active = this.activeContract;
+    if (!active || active.room !== this.room?.id) return;
+    const loc = LOCATION_BY_ID[active.room];
+    this.mode = 'puzzle';
+    this.puzzleKind = 'contract';
+    this.puzzle = new PulsePuzzle(this.app, {
+      title: `FIELD SURVEY · ${loc.code}`,
+      subtitle: `${active.category} · ${active.title}`,
+      help: '[←→] SWEEP   [SPACE] FILTER   [E] LOCK   [R] CLEAR',
+      hintText: 'The survey carrier hides a repeating burst. Sweep the gate, filter the noise, and lock three peaks with equal spacing.',
+      hintText2: 'Each burst has a strong centre. Space filters the carrier; E locks the peak under the gate.',
+      hintText3: 'Lock the first three bursts. If the spacing mismatches, press R and realign. The scanner upgrade starts this survey with the filter engaged.',
+      seed: active.seed,
+      period: active.period,
+      bursts: 3,
+      first: 24,
+      targetLocks: 3,
+      filter: this.save.upgrades.includes('scanner'),
+    });
+    this.puzzle.onFinish = () => this._contractSolved();
+    this.pip.setMood('think');
+    this.app.audio.sfx('terminal', { pan: this.lastInteractPan });
+    this.app.audio.sfx('scan', { pan: this.lastInteractPan, delay: 0.08, volume: 0.7 });
+    this.player.vx = 0;
+    this.player.vy = 0;
+  }
+
+  _contractSolved() {
+    const active = this.activeContract;
+    if (!active) {
+      this.puzzle = null;
+      this.mode = 'play';
+      return;
+    }
+    this.puzzle = null;
+    this.mode = 'play';
+    if (!this.save.contracts.done.includes(active.id)) {
+      this.save.contracts.done.push(active.id);
+      this.save.contracts.active = null;
+      const loc = LOCATION_BY_ID[active.room];
+      const reward = this._awardResearch(active.xp, active.credits, 'contract_' + active.id.replace(/[^a-z0-9_]/gi, '_'));
+      const tx = transmissionFor(active);
+      if (!this.save.transmissions.some((t) => t.id === tx.id)) this.save.transmissions.push(tx);
+      this._autosave();
+      this.app.audio.sfx('solve');
+      this._seq([
+        {
+          discovery: {
+            kind: 'investigation',
+            title: active.title,
+            subtitle: `${active.category} · ${loc.name}`,
+            tag: tx.id,
+            body: `Field survey complete. Transmission fragment recovered: "${active.message}"`,
+            accent: C.cyan,
+          },
+        },
+        {
+          dialogue: [
+            {
+              text: `Investigation complete. ${reward ? `+${reward.xp} research XP and +${reward.credits} credits.` : ''} The fragment is in the network archive.`,
+              mood: 'happy',
+            },
+          ],
+          title: 'PIP · FIELD REPORT',
+        },
+        () => {
+          this.hud.toast(`SURVEY COMPLETE · +${active.xp} XP · +${active.credits} CR`, { accent: C.greenLite, life: 5 });
+          this._checkAchievements();
+        },
+      ]);
+      return;
+    }
+    this._autosave();
   }
 
   _powerPanel() {
@@ -815,8 +1054,9 @@ export class GameScene {
     this.pauseMenu.update(app.input, app.audio);
   }
 
-  _openJournal() {
+  _openJournal(tab = 0) {
     this.journal = new JournalOverlay(this.app, this);
+    this.journal.tab = tab;
     this.journal.onClose = () => {
       this.journal = null;
       this.mode = 'play';
@@ -895,6 +1135,25 @@ export class GameScene {
     }
     items.push({ y: this.player.y, draw: () => this.player.draw(ctx, cam), shadow: null });
     items.push({ y: this.pip.y + 4, draw: () => this.pip.draw(ctx, cam, this.app.settings.reducedMotion), shadow: null });
+    const survey = this._contractSurveyPoint();
+    if (survey) {
+      items.push({
+        y: survey.y,
+        shadow: null,
+        draw: () => {
+          const sx = Math.round(survey.x - cam.x);
+          const sy = Math.round(survey.y - cam.y);
+          const p = (t % 1.7) / 1.7;
+          circleRing(ctx, sx, sy, Math.round(7 + p * 22), withAlpha(C.cyan, 0.45 * (1 - p)));
+          circleRing(ctx, sx, sy, 5, withAlpha(C.cyanBright, 0.55));
+          px(ctx, sx - 1, sy - 9, 3, 8, C.ink);
+          px(ctx, sx, sy - 8, 1, 6, C.cyanBright);
+          px(ctx, sx - 3, sy - 1, 7, 2, C.cyan);
+          px(ctx, sx - 1, sy - 2, 3, 4, C.cyanBright);
+          px(ctx, sx - 1, sy + 5, 3, 1, withAlpha(C.cyan, 0.5));
+        },
+      });
+    }
     items.sort((a, b) => a.y - b.y);
     for (const item of items) {
       if (item.shadow) {
@@ -1008,6 +1267,18 @@ export class GameScene {
     const mission = this.mission;
     const objective = objectiveFor(this.save, this.room.id);
     this.hud.drawChip(ctx, mission || { code: '✓' }, mission ? objective : 'Investigation complete', { time: this.time });
+    const active = this.activeContract;
+    if (active) {
+      const loc = LOCATION_BY_ID[active.room];
+      const here = active.room === this.room.id;
+      const line = here ? 'INVESTIGATION · SURVEY POINT NEARBY' : `INVESTIGATION · ${loc?.name || 'REMOTE FACILITY'}`;
+      px(ctx, 8, 20, Math.min(270, font.measure(line) + 10), 9, withAlpha(C.ink, 0.55));
+      font.draw(ctx, line, 12, 21, { color: here ? C.cyanBright : C.tealLite });
+    }
+    const level = levelFor(this.save.research?.xp || 0);
+    font.draw(ctx, `LV ${level} · ${this.save.research?.credits || 0} CR`, 8, 207, {
+      color: C.steelLite,
+    });
     if (this.promptTarget && !this.dialogue.open && !this.puzzle && !this.pause && !this.journal) {
       const sx = this.promptTarget.x - Math.round(this.camera.x);
       let sy = this.promptTarget.y - Math.round(this.camera.y) - 24;
@@ -1119,7 +1390,7 @@ export class GameScene {
       const rx = x + 236;
       px(ctx, rx, y + 62, 78, 96, withAlpha(C.deep, 0.8));
       font.draw(ctx, 'RECORD', rx + 6, y + 68, { color: C.steelLite });
-      font.draw(ctx, `${this.save.evidence.length}/7 EVIDENCE`, rx + 6, y + 80, { color: C.mist });
+      font.draw(ctx, `${this.save.evidence.length}/${Object.keys(EVIDENCE).length} EVIDENCE`, rx + 6, y + 80, { color: C.mist });
       font.draw(ctx, 'PLAYTIME', rx + 6, y + 94, { color: C.steelLite });
       const mins = Math.floor(this.save.playtime / 60);
       font.draw(ctx, `${mins}m ${Math.floor(this.save.playtime % 60)}s`, rx + 6, y + 104, { color: C.bone });

@@ -20,6 +20,7 @@
 | Actors | `player.js`, `pip.js` | movement, collision response, sprite composition, companion behaviour |
 | Narrative | `dialogue.js`, `data/script.js`, `screens/discovery.js` | typed dialogue, portraits, choices, evidence cards |
 | Memory | `data/signals.js`, `screens/journal.js` | restored waveform records, memory links, journal SIGNALS tab |
+| Network | `data/network.js`, `data/investigations.js` | facilities, unlocks, research levels, achievements, deterministic field work |
 | Progression | `missions.js`, `game.js` | mission predicates, door locks, objectives, save triggers |
 | Puzzles | `puzzles/base.js`, `pulse.js`, `compare.js`, `rhythm.js` | terminal chrome and three interactive mechanics |
 | Screens | `title.js`, `settings.js`, `info.js`, `journal.js`, `ending.js` | menus, field journal, finale |
@@ -52,13 +53,21 @@
   "discovered": [],
   "notes": [],
   "ending": null,
-  "counter": { "hints": 0, "scans": 0, "reads": 0 }
+  "counter": { "hints": 0, "scans": 0, "reads": 0 },
+  "research": { "xp": 0, "credits": 0 },
+  "contracts": { "seed": 12345, "active": null, "done": [] },
+  "upgrades": [],
+  "achievements": [],
+  "transmissions": []
 }
 ```
 
 Validation clamps coordinates, whitelists rooms/facings/missions, sanitizes
 flags and arrays, and rejects internally inconsistent progress (for example a
-save claiming mission 3 without the M2 flag). Settings live separately under
+save claiming mission 3 without the M2 flag). Network fields are optional and
+legacy v1 saves receive safe defaults; active contracts are whitelisted field by
+field so malformed offers are dropped. Room travel uses the same fade, autosave
+and room-trigger path as physical doors. Settings live separately under
 `signal07.settings.v1`.
 
 Progress flags of note: `pulse_restored`, `compare_restored`,

@@ -44,7 +44,7 @@ const run = (script) =>
   });
 
 let failed = false;
-for (const script of ['ui.mjs', 'playthrough.mjs']) {
+for (const script of ['ui.mjs', 'playthrough.mjs', 'network.mjs']) {
   console.log(`\n=== ${script} ===`);
   const code = await run(script);
   if (code !== 0) failed = true;

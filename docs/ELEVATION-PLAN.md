@@ -161,7 +161,21 @@ running game.
   Continue still work.
 - No external audio or art assets; no change to the runtime dependency graph.
 
+## Implementation status — v3.0.0 "The Infinite Frontier"
+
+- [x] Two remote explorable decks: Biosphere and Observatory, each with unique
+  ambience, lighting, interactions and a new evidence record.
+- [x] Lumen Network map with eight facilities, story-gated travel, visited state,
+  sealed hints and active-survey markers.
+- [x] JOBS board with four deterministic investigation categories, seeded pulse
+  surveys, difficulty, one-time rewards, transmissions and stable saved offers.
+- [x] Research XP/levels/credits, scanner upgrade and five persistent achievements.
+- [x] Optional network fields in save v1; legacy saves migrate without loss.
+- [x] Integrated QA: 36/36 unit, 26/26 UI, 19/19 playthrough, 13/13 network,
+  static check.
+
 ## Implementation status — v1.2.0 "Signal Memory"
+
 
 - [x] Journal SIGNALS tab with three derived waveform records, locked/restored
   states, memory links and a completion thesis.

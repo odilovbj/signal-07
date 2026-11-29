@@ -1,6 +1,53 @@
 # Changelog
 
+## 3.0.0 — "The Infinite Frontier"
+
+The first living-network expansion: new facilities, travel, repeatable field
+investigations, research progression, remote records and persistent achievements.
+
+### Added
+- **The Biosphere** and **The Observatory**: two fully explorable remote decks
+  built from the existing procedural art system, each with unique ambience,
+  lighting, props, multiple flavour interactions and a new evidence record
+  (**E08 — The Seed Archive**, **E09 — The Solar Echo**).
+- **The Lumen Network**: a NETWORK journal tab with all eight facilities, story-
+  gated travel, a current-location marker, active-survey marker, visited state
+  and sealed-location hints. Travel changes the actual room and autosaves.
+- **Repeatable field investigations**: a deterministic JOBS board with four
+  mission categories (signal analysis, facility repair, bio investigation,
+  archive recovery), varied seeded targets, difficulty, rewards and stable
+  accepted contracts. Every investigation launches a real seeded pulse survey;
+  completion awards research XP and credits exactly once.
+- **Research progression**: XP, levels every 80 XP, credits and a persistent HUD
+  readout.
+- **Signal Scanner upgrade**: costs 3 credits in the NETWORK tab and starts
+  repeatable surveys with the noise filter engaged.
+- **Transmission archive**: completed surveys recover deterministic message
+  fragments, shown in JOBS and counted on NETWORK; saved across refreshes.
+- **Achievements**: First Contact, Beyond Station 07, Signal Hunter, Perfect
+  Restoration and Network Cartographer, with toast feedback and persistent
+  unlock state.
+- **PIP contextual beats** for both new facilities, investigation acceptance and
+  field reports; new room ambience profiles for the Observatory.
+- New unit coverage for network unlocks, research, deterministic offers and save
+  migration; new 13-check network e2e suite covering travel, records, scanner,
+  contract completion and persistence.
+
+### Changed
+- Journal tabs are now MISSION · EVIDENCE · SIGNALS · NETWORK · JOBS · CONTROLS.
+- Save schema remains version 1: new fields are optional and legacy saves receive
+  safe defaults without losing progress.
+- Version bumped to 3.0.0.
+
+### Fixed
+- Network-map statistics and scanner prompt no longer overlap.
+- Contract transmission IDs use a stable seeded tag rather than an empty suffix.
+
+All suites green: 36 unit, 26 UI, 19 playthrough, 13 network, static check.
+
+
 ## 1.2.0 — "Signal Memory"
+
 
 The competition-polish pass: the restored signals become a persistent record,
 and the first restoration finally says something back.

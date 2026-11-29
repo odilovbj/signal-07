@@ -5,9 +5,18 @@ import { px, hline, vline, dashedHLine } from '../../art/pixel.js';
 import { font } from '../../art/font.js';
 import { EVIDENCE } from '../../data/script.js';
 import { signalStates, memoryLink } from '../../data/signals.js';
+import {
+  LOCATIONS,
+  LOCATION_BY_ID,
+  isLocationUnlocked,
+  levelFor,
+  ACHIEVEMENTS,
+} from '../../data/network.js';
+import { contractOffers } from '../../data/investigations.js';
 import { MISSIONS, MISSION_ORDER, currentMission, objectiveFor } from '../missions.js';
 
-const TABS = ['MISSION', 'EVIDENCE', 'SIGNALS', 'CONTROLS'];
+const TABS = ['MISSION', 'EVIDENCE', 'SIGNALS', 'NETWORK', 'JOBS', 'CONTROLS'];
+
 
 
 export class JournalOverlay {
@@ -26,6 +35,14 @@ export class JournalOverlay {
     return this.game.save.evidence.map((id) => EVIDENCE[id]).filter(Boolean);
   }
 
+  jobOffers() {
+    return contractOffers(this.game.save);
+  }
+
+  networkSelection() {
+    return LOCATIONS[this.sel] || null;
+  }
+
   update(dt, input, audio) {
     this.time += dt;
     this.flash = Math.max(0, this.flash - dt);
@@ -38,14 +55,28 @@ export class JournalOverlay {
     if (input.wasPressed('right')) {
       this.tab = (this.tab + 1) % TABS.length;
       this.sel = 0;
+      this._focusTab();
       audio?.sfx('ui_move');
     }
     if (input.wasPressed('left')) {
       this.tab = (this.tab + TABS.length - 1) % TABS.length;
       this.sel = 0;
+      this._focusTab();
       audio?.sfx('ui_move');
     }
-    const count = this.tab === 1 ? this.evidenceList().length : this.tab === 2 ? signalStates(this.game.save).length : 0;
+    const offers = this.jobOffers();
+    const count =
+      this.tab === 1
+        ? this.evidenceList().length
+        : this.tab === 2
+          ? signalStates(this.game.save).length
+          : this.tab === 3
+            ? LOCATIONS.length
+            : this.tab === 4
+              ? this.game.activeContract
+                ? 1
+                : offers.length
+              : 0;
 
     if (count > 0) {
       if (input.wasPressed('down')) {
@@ -56,6 +87,43 @@ export class JournalOverlay {
         this.sel = (this.sel + count - 1) % count;
         audio?.sfx('ui_move');
       }
+    }
+
+    if (this.tab === 3 && input.wasPressed('advance')) {
+      this.game.buyScanner();
+    }
+
+    if (input.wasPressed('interact') || input.wasPressed('confirm')) {
+      if (this.tab === 3) {
+        const loc = LOCATIONS[this.sel];
+        if (loc && isLocationUnlocked(this.game.save, loc.id)) {
+          audio?.sfx('ui_confirm');
+          this.game.travelTo(loc.id);
+        } else {
+          audio?.sfx('deny');
+          this.flash = 1;
+        }
+      } else if (this.tab === 4) {
+        if (this.game.activeContract) {
+          this.tab = 3;
+          const idx = LOCATIONS.findIndex((l) => l.id === this.game.activeContract.room);
+          this.sel = Math.max(0, idx);
+          audio?.sfx('ui_confirm');
+        } else {
+          const offer = offers[this.sel];
+          if (offer && this.game.acceptContract(offer)) audio?.sfx('ui_confirm');
+          else audio?.sfx('deny');
+        }
+      }
+    }
+  }
+
+  _focusTab() {
+    if (this.tab === 3) {
+      const active = this.game.activeContract;
+      const wanted = active?.room || this.game.room?.id;
+      const idx = LOCATIONS.findIndex((l) => l.id === wanted);
+      this.sel = Math.max(0, idx);
     }
   }
   draw(ctx) {
@@ -74,21 +142,28 @@ export class JournalOverlay {
     hline(ctx, 18, 24, 348, withAlpha(C.teal, 0.4));
     // tabs
     TABS.forEach((tab, i) => {
-      const x = 20 + i * 74;
+      const x = 18 + i * 57;
       const sel = i === this.tab;
-      px(ctx, x, 27, 68, 12, sel ? withAlpha(C.amber, 0.16) : withAlpha(C.navy, 0.5));
-      if (sel) px(ctx, x, 27, 68, 1, C.amber);
-      font.draw(ctx, tab, x + 34, 30, { color: sel ? C.amberLite : C.steelLite, align: 'center' });
+      px(ctx, x, 27, 54, 12, sel ? withAlpha(C.amber, 0.16) : withAlpha(C.navy, 0.5));
+      if (sel) px(ctx, x, 27, 54, 1, C.amber);
+      font.draw(ctx, tab, x + 27, 30, { color: sel ? C.amberLite : C.steelLite, align: 'center' });
     });
     hline(ctx, 18, 40, 348, withAlpha(C.slate, 0.5));
 
     if (this.tab === 0) this._drawMission(ctx);
     else if (this.tab === 1) this._drawEvidence(ctx);
     else if (this.tab === 2) this._drawSignals(ctx);
+    else if (this.tab === 3) this._drawNetwork(ctx);
+    else if (this.tab === 4) this._drawJobs(ctx);
     else this._drawControls(ctx);
 
-
-    font.draw(ctx, '↑ ↓ SELECT    ← → SECTION    ESC CLOSE', 192, 200, { color: C.slate2, align: 'center' });
+    const hint =
+      this.tab === 3
+        ? '↑ ↓ SELECT   E · TRAVEL   SPACE · SCANNER   ESC CLOSE'
+        : this.tab === 4
+          ? '↑ ↓ SELECT   E · ACCEPT / TRACK   ESC CLOSE'
+          : '↑ ↓ SELECT    ← → SECTION    ESC CLOSE';
+    font.draw(ctx, hint, 192, 200, { color: C.slate2, align: 'center' });
   }
 
   _drawMission(ctx) {
@@ -214,6 +289,160 @@ export class JournalOverlay {
     if (ev.note) {
       font.drawWrapped(ctx, `NOTE: ${ev.note}`, dx + 10, dy + 122, 164, { color: C.slate2, lineHeight: 9, maxLines: 2 });
     }
+  }
+
+  _drawNetwork(ctx) {
+    const save = this.game.save;
+    const current = this.game.room?.id;
+    const active = this.game.activeContract;
+    const lvl = levelFor(save.research?.xp || 0);
+    font.draw(ctx, 'LUMEN NETWORK', 20, 48, { color: C.cyan });
+    font.draw(ctx, `LV ${lvl} · ${save.research?.xp || 0} XP · ${save.research?.credits || 0} CR`, 364, 48, {
+      color: C.steelLite,
+      align: 'right',
+    });
+
+    const centres = Object.fromEntries(
+      LOCATIONS.map((loc) => [loc.id, { x: loc.node.x + loc.node.w / 2, y: loc.node.y + loc.node.h / 2 }])
+    );
+    const edge = (a, b) => {
+      const A = centres[a];
+      const B = centres[b];
+      if (!A || !B) return;
+      const mx = Math.round((A.x + B.x) / 2);
+      hline(ctx, Math.min(A.x, mx), A.y, Math.abs(mx - A.x) + 1, withAlpha(C.teal, 0.32));
+      vline(ctx, mx, Math.min(A.y, B.y), Math.abs(B.y - A.y) + 1, withAlpha(C.teal, 0.32));
+      hline(ctx, Math.min(mx, B.x), B.y, Math.abs(B.x - mx) + 1, withAlpha(C.teal, 0.32));
+    };
+    for (const [a, b] of [
+      ['ops', 'signal_lab'],
+      ['ops', 'bio_lab'],
+      ['ops', 'archive'],
+      ['ops', 'airlock'],
+      ['airlock', 'reactor'],
+      ['reactor', 'biosphere'],
+      ['biosphere', 'observatory'],
+    ]) edge(a, b);
+
+    const sel = LOCATIONS[Math.max(0, Math.min(LOCATIONS.length - 1, this.sel))];
+    LOCATIONS.forEach((loc, i) => {
+      const node = loc.node;
+      const unlocked = isLocationUnlocked(save, loc.id);
+      const visited = !!save.flags['visited_' + loc.id];
+      const isCurrent = loc.id === current;
+      const isSelected = i === this.sel;
+      const isTarget = active?.room === loc.id;
+      px(ctx, node.x, node.y, node.w, node.h, isCurrent ? withAlpha(C.amber, 0.2) : withAlpha(C.navy, unlocked ? 0.9 : 0.55));
+      const line = isCurrent ? C.amber : unlocked ? (visited ? C.tealLite : C.steel) : C.slate;
+      px(ctx, node.x, node.y, node.w, 1, line);
+      px(ctx, node.x, node.y, 1, node.h, line);
+      font.draw(ctx, loc.code, node.x + node.w / 2, node.y + 4, {
+        color: isCurrent ? C.amberLite : unlocked ? C.bone : C.slate2,
+        align: 'center',
+      });
+      if (isCurrent) px(ctx, node.x + 3, node.y + node.h - 5, 4, 2, C.amber);
+      if (isTarget) px(ctx, node.x + node.w - 7, node.y + 3, 4, 3, Math.sin(this.time * 5) > 0 ? C.cyanBright : C.teal);
+      if (!unlocked) font.draw(ctx, '×', node.x + node.w - 5, node.y + 4, { color: C.rose, align: 'right' });
+      if (isSelected) {
+        hline(ctx, node.x - 2, node.y - 2, node.w + 4, C.amberLite);
+        hline(ctx, node.x - 2, node.y + node.h + 1, node.w + 4, C.amberLite);
+        vline(ctx, node.x - 2, node.y - 2, node.h + 4, C.amberLite);
+        vline(ctx, node.x + node.w + 1, node.y - 2, node.h + 4, C.amberLite);
+      }
+    });
+
+    const unlocked = isLocationUnlocked(save, sel.id);
+    const isCurrent = sel.id === current;
+    px(ctx, 20, 152, 344, 34, withAlpha(C.navy, 0.86));
+    px(ctx, 20, 152, 3, 34, unlocked ? (isCurrent ? C.amber : C.teal) : C.slate);
+    font.draw(ctx, sel.name, 28, 156, { color: unlocked ? C.amberLite : C.slate2 });
+    font.draw(ctx, sel.sub, 28, 165, { color: C.steelLite });
+    const action = isCurrent
+      ? 'CURRENT LOCATION'
+      : unlocked
+        ? 'E · TRAVEL'
+        : `SEALED · ${sel.hint}`;
+    font.draw(ctx, action, 356, 156, {
+      color: isCurrent ? C.amber : unlocked ? C.cyan : C.rose,
+      align: 'right',
+      maxWidth: 196,
+    });
+    font.draw(ctx, active?.room === sel.id ? 'SURVEY TARGET MARKED' : `VISITED ${save.flags['visited_' + sel.id] ? 'YES' : 'NO'}`, 28, 175, {
+      color: active?.room === sel.id ? C.cyanBright : C.slate2,
+    });
+
+    const scanner = save.upgrades?.includes('scanner');
+    font.draw(ctx, `ACH ${save.achievements?.length || 0}/${ACHIEVEMENTS.length} · TX ${save.transmissions?.length || 0}`, 20, 190, {
+      color: C.steelLite,
+    });
+    font.draw(ctx, scanner ? 'SCANNER ONLINE' : `SPACE · SCANNER 3 CR`, 364, 190, {
+      color: scanner ? C.greenLite : save.research?.credits >= 3 ? C.amber : C.slate2,
+      align: 'right',
+    });
+  }
+
+
+  _drawJobs(ctx) {
+    const save = this.game.save;
+    const offers = this.jobOffers();
+    const active = this.game.activeContract;
+    const lvl = levelFor(save.research?.xp || 0);
+    font.draw(ctx, 'INVESTIGATION BOARD', 20, 48, { color: C.cyan });
+    font.draw(ctx, `LV ${lvl} · ${save.research?.credits || 0} CR`, 364, 48, {
+      color: C.steelLite,
+      align: 'right',
+    });
+
+    if (active) {
+      const loc = LOCATION_BY_ID[active.room];
+      px(ctx, 20, 58, 344, 90, withAlpha(C.navy, 0.86));
+      px(ctx, 20, 58, 3, 90, C.amber);
+      font.draw(ctx, 'ACTIVE FIELD INVESTIGATION', 30, 64, { color: C.amber });
+      font.draw(ctx, active.title, 30, 76, { color: C.bone, maxWidth: 320 });
+      font.draw(ctx, `${active.category} · ${loc?.name || active.room}`, 30, 88, { color: C.tealLite });
+      font.draw(ctx, `DIFFICULTY ${active.difficulty}/4   +${active.xp} XP   +${active.credits} CR`, 30, 100, {
+        color: C.steelLite,
+      });
+      font.drawWrapped(ctx, active.objective, 30, 114, 316, { color: C.mist, lineHeight: 9, maxLines: 3 });
+      font.draw(ctx, 'SURVEY POINT MARKED ON THE NETWORK MAP', 30, 140, { color: C.cyanBright });
+      font.draw(ctx, 'E · SHOW ON NETWORK', 356, 140, { color: C.cyan, align: 'right' });
+    } else if (!offers.length) {
+      font.draw(ctx, 'NO OPEN INVESTIGATIONS', 192, 92, { color: C.slate2, align: 'center' });
+    } else {
+      if (this.sel >= offers.length) this.sel = offers.length - 1;
+      offers.forEach((offer, i) => {
+        const y = 58 + i * 31;
+        const selected = i === this.sel;
+        const loc = LOCATION_BY_ID[offer.room];
+        px(ctx, 20, y, 160, 28, selected ? withAlpha(C.amber, 0.14) : withAlpha(C.navy, 0.6));
+        if (selected) px(ctx, 20, y, 2, 28, C.amber);
+        font.draw(ctx, offer.title, 26, y + 4, { color: selected ? C.amberLite : C.bone, maxWidth: 148 });
+        font.draw(ctx, offer.category, 26, y + 14, { color: C.steelLite, maxWidth: 120 });
+        font.draw(ctx, loc?.code || '---', 174, y + 4, { color: C.tealLite, align: 'right' });
+        font.draw(ctx, `D${offer.difficulty}`, 174, y + 14, { color: C.slate2, align: 'right' });
+      });
+
+      const offer = offers[this.sel];
+      const loc = LOCATION_BY_ID[offer.room];
+      px(ctx, 186, 58, 178, 120, withAlpha(C.navy, 0.86));
+      px(ctx, 186, 58, 3, 120, C.teal);
+      font.draw(ctx, offer.category, 196, 64, { color: C.cyan });
+      font.draw(ctx, offer.title, 196, 76, { color: C.bone, maxWidth: 158 });
+      font.draw(ctx, loc?.name || offer.room, 196, 88, { color: C.tealLite, maxWidth: 158 });
+      font.draw(ctx, `DIFFICULTY ${offer.difficulty}/4`, 196, 100, { color: C.steelLite });
+      font.drawWrapped(ctx, offer.objective, 196, 112, 158, { color: C.mist, lineHeight: 9, maxLines: 3 });
+      font.draw(ctx, `+${offer.xp} XP   +${offer.credits} CR`, 196, 146, { color: C.amberLite });
+      font.draw(ctx, 'E · ACCEPT', 356, 164, { color: C.cyan, align: 'right' });
+    }
+
+    const tx = save.transmissions || [];
+    const last = tx[tx.length - 1];
+    font.draw(ctx, `RECOVERED TRANSMISSIONS ${tx.length}`, 20, 178, { color: C.steelLite });
+    if (last) font.draw(ctx, `"${last.message}"`, 20, 188, { color: C.amberLite, maxWidth: 250 });
+    font.draw(ctx, `ACHIEVEMENTS ${save.achievements?.length || 0}/${ACHIEVEMENTS.length}`, 364, 188, {
+      color: C.slate2,
+      align: 'right',
+    });
   }
 
   _drawSignals(ctx) {

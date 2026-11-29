@@ -1,6 +1,7 @@
 {
   "name": "signal-07",
-  "version": "1.2.0",
+  "version": "3.0.0",
+
 
   "private": true,
   "type": "module",
@@ -11,6 +12,7 @@
     "test:e2e": "node tests/e2e/run.mjs",
     "test:e2e:ui": "node tests/e2e/ui.mjs",
     "test:e2e:play": "node tests/e2e/playthrough.mjs",
+    "test:e2e:network": "node tests/e2e/network.mjs",
     "smoke": "node tests/e2e/smoke.mjs",
     "check": "node tools/check.mjs"
   },

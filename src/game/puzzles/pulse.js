@@ -13,13 +13,14 @@ const PERIOD = 44;
 const FIRST = 30;
 const BURSTS = [FIRST, FIRST + PERIOD, FIRST + PERIOD * 2, FIRST + PERIOD * 3];
 
-function buildSignal() {
-  const rand = mulberry32(0x5eed07);
+function buildSignal(seed = 0x5eed07, period = 44, count = 4, first = 30) {
+  const rand = mulberry32(seed);
+  const bursts = Array.from({ length: count }, (_, i) => first + period * i);
   const clean = new Float32Array(N);
   const noise = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     let v = 0;
-    for (const c of BURSTS) {
+    for (const c of bursts) {
       const d = i - c;
       if (Math.abs(d) < 14) {
         const env = Math.exp(-(d * d) / 26);
@@ -29,7 +30,7 @@ function buildSignal() {
     clean[i] = v;
     noise[i] = (rand() * 2 - 1) * 0.55 + (rand() * 2 - 1) * 0.2;
   }
-  return { clean, noise };
+  return { clean, noise, bursts };
 }
 
 export class PulsePuzzle extends PuzzleBase {
@@ -47,9 +48,15 @@ export class PulsePuzzle extends PuzzleBase {
       ...opts,
     });
     this.gate = 18;
-    this.filter = false;
+    this.filter = !!opts.filter;
     this.locks = [];
-    this.signal = buildSignal();
+    this.targetLocks = opts.targetLocks ?? 3;
+    const seed = opts.seed ?? 0x5eed07;
+    const period = opts.period ?? PERIOD;
+    const count = opts.bursts ?? BURSTS.length;
+    const first = opts.first ?? FIRST;
+    this.signal = buildSignal(seed, period, count, first);
+    this.bursts = this.signal.bursts;
     this.maxAmp = 0;
     for (let i = 0; i < N; i++) this.maxAmp = Math.max(this.maxAmp, Math.abs(this.signal.clean[i]) + 0.4);
     this.toneTimer = 0;
@@ -143,11 +150,11 @@ export class PulsePuzzle extends PuzzleBase {
     this.locks.sort((a, b) => a - b);
     this.lockFlash = 1;
     audio?.sfx('lock', { pan: (best / N) * 1.2 - 0.6 });
-    if (this.locks.length < 3) {
-      this.say(`PEAK LOCKED · ${this.locks.length}/3`, C.amberLite);
+    if (this.locks.length < this.targetLocks) {
+      this.say(`PEAK LOCKED · ${this.locks.length}/${this.targetLocks}`, C.amberLite);
       return;
     }
-    const gaps = [this.locks[1] - this.locks[0], this.locks[2] - this.locks[1]];
+    const gaps = this.locks.slice(1).map((v, i) => v - this.locks[i]);
     if (Math.abs(gaps[0] - gaps[1]) <= 5) {
       this.solvedGaps = gaps;
       this.finish();
@@ -189,7 +196,7 @@ export class PulsePuzzle extends PuzzleBase {
     }
     if (this.filter && !this.solved) {
       // peak guide ticks
-      for (const c of BURSTS) {
+      for (const c of this.bursts) {
         const x = X(c);
         px(ctx, Math.round(x), plot.y + 4, 1, 3, withAlpha(C.cyan, 0.4));
         px(ctx, Math.round(x), plot.y + plot.h - 7, 1, 3, withAlpha(C.cyan, 0.4));
@@ -243,7 +250,8 @@ export class PulsePuzzle extends PuzzleBase {
     font.draw(ctx, 'COHERENCE', 76, 148, { color: C.steelLite });
     this.meter(ctx, 76, 158, 76, coh, coh > 0.46 ? C.amber : C.teal);
     font.draw(ctx, 'LOCKS', 172, 148, { color: C.steelLite });
-    font.draw(ctx, `${this.locks.length} / 3`, 172, 157, { color: this.locks.length ? C.amberLite : C.mist });
+    font.draw(ctx, `${this.locks.length} / ${this.targetLocks}`, 172, 157, { color: this.locks.length ? C.amberLite : C.mist });
+
     font.draw(ctx, 'PERIOD', 222, 148, { color: C.steelLite });
     const period = this.locks.length >= 2 ? Math.round((this.locks[this.locks.length - 1] - this.locks[0]) / (this.locks.length - 1)) : null;
     font.draw(ctx, period ? `${period} SAMPLES` : '—', 222, 157, { color: period ? C.cyanBright : C.slate2 });

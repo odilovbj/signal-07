@@ -6,9 +6,10 @@ damaged biological signals, and discover what "THE SILENCE" really was.
 
 **Find the signal. Restore the truth.**
 
-**v1.2 "Signal Memory" update:** restored traces now return as recognizable
-waveforms in the journal, the First Resonance reveals a seventeen-year-old
-transmission, and the comparator explicitly tests memory against L-07.
+**v3.0 "The Infinite Frontier" update:** two remote facilities, Lumen Network
+travel, repeatable field investigations, research levels and credits, a scanner
+upgrade, transmission recovery and persistent achievements.
+
 
 ![SIGNAL 07 title screen](docs/media/title.png)
 
@@ -64,18 +65,28 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 - **Signal Memory:** the journal's SIGNALS tab stores each restored waveform —
   four bursts, a shared carrier, and the 2 · 3 · 3 loop — and links them into one
   phrase as the investigation progresses.
+- **The Lumen Network:** a NETWORK journal tab with eight facilities, story-gated
+  travel, a current-location marker, active-survey marker, sealed-location hints
+  and two new remote decks — **The Biosphere** and **The Observatory**.
+- **Repeatable field investigations:** a JOBS board with four investigation
+  categories, deterministic targets and difficulty, seeded pulse surveys, and
+  research XP/credits awarded exactly once. Accepted work survives refresh.
+- **Research progression:** levels every 80 XP, credits, a scanner upgrade that
+  starts surveys filtered, recovered transmission fragments and five persistent
+  achievements.
+
 - **A designed sound language:** layered, spatial SFX for tuning, locking,
   filtering, phase alignment, beats, restoration and discoveries, plus per-room
   ambience beds and random distant station life. All synthesized, no audio files.
 - **Three-tier PIP hints:** observations first, then direction, then explicit
   reasoning — both in the field and live inside each puzzle terminal, with a
   visible `HINT n/3` indicator.
-- **A connected station** of six hand-authored rooms: airlock, operations hub,
-  signal lab, bio lab, archive and reactor core.
+- **A connected network** of eight hand-authored rooms: the six Station 07 decks
+  plus the remote Biosphere and Observatory.
 - **PIP**, a floating companion with mood states, contextual hints, reactions,
   and dialogue — never a chatbot, always an in-world character.
-- **An evidence archive** of seven records, a station map, objective tracking and
-  a field journal.
+- **An evidence archive** of nine records, a station map, signal memory, research
+  archive and objective tracking in one field journal.
 - **Versioned autosave** with corrupted-save handling and a working Continue.
 - **Procedural art and audio**: one palette, hand-built sprite animation, animated
   monitors, lights, particles, original synthesized score and effects.
@@ -91,6 +102,8 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 | ![Field journal](docs/media/journal.png) | ![The core decision](docs/media/ending.png) |
 | ![The First Resonance](docs/media/resonance.png) | ![Unknown transmission](docs/media/transmission.png) |
 | ![Signal memory archive](docs/media/signals.png) | ![Three-tier PIP hint](docs/media/hint.png) |
+| ![Lumen Network](docs/media/network.png) | ![The Biosphere](docs/media/biosphere.png) |
+| ![The Observatory](docs/media/observatory.png) | ![Investigation board](docs/media/jobs.png) |
 
 ## Technology
 
@@ -113,7 +126,7 @@ src/
   game/
     game.js                playable scene, missions, interaction, persistence
     room.js                deck renderer + collision
-    rooms/                 six authored deck definitions
+    rooms/                 eight authored deck definitions
     player.js, pip.js      animated characters
     props.js               procedural station furniture and machines
     dialogue.js, hud.js    in-world narrative UI
@@ -121,8 +134,10 @@ src/
     screens/               title, settings, info, journal, discovery, ending
   data/script.js           story, evidence, flavour text
   data/signals.js          signal-memory records derived from progress
-tests/unit/                save, settings, missions, signals, puzzle logic
-tests/e2e/                 browser smoke, UI and full playthrough
+  data/network.js          facilities, unlocks, research, achievements
+  data/investigations.js   deterministic repeatable field work
+tests/unit/                save, settings, missions, signals, network, puzzles
+tests/e2e/                 browser smoke, UI, playthrough, network contracts
 tools/check.mjs            static project check
 docs/                      design, elevation plan, architecture, QA, changelog, licenses
 ```
@@ -130,11 +145,12 @@ docs/                      design, elevation plan, architecture, QA, changelog, 
 ## Testing
 
 ```bash
-npm test             # 27 unit tests (Node)
+npm test             # 36 unit tests (Node)
 npm run check        # syntax + import + asset checks
-npm run test:e2e     # 26 UI checks + 19 full-playthrough checks in Chromium
+npm run test:e2e     # 26 UI + 19 playthrough + 13 network checks in Chromium
 
 npm run test:e2e:ui  # UI flows only
+npm run test:e2e:network  # travel, jobs, rewards and persistence
 ```
 
 The e2e suite uses `playwright-core` as a dev dependency and a locally cached

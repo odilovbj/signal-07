@@ -5,7 +5,16 @@
 export const SAVE_KEY = 'signal07.save.v1';
 export const SAVE_VERSION = 1;
 
-const ROOM_IDS = new Set(['airlock', 'ops', 'signal_lab', 'bio_lab', 'archive', 'reactor']);
+const ROOM_IDS = new Set([
+  'airlock',
+  'ops',
+  'signal_lab',
+  'bio_lab',
+  'archive',
+  'reactor',
+  'biosphere',
+  'observatory',
+]);
 
 export function newSave(now = Date.now()) {
   return {
@@ -22,6 +31,11 @@ export function newSave(now = Date.now()) {
     notes: [],
     ending: null,
     counter: { hints: 0, scans: 0, reads: 0 },
+    research: { xp: 0, credits: 0 },
+    contracts: { seed: ((now >>> 0) % 900000) + 7, active: null, done: [] },
+    upgrades: [],
+    achievements: [],
+    transmissions: [],
   };
 }
 
@@ -55,6 +69,43 @@ function sanitizePuzzles(puzzles) {
 function sanitizeStringArray(arr, max = 200) {
   if (!Array.isArray(arr)) return [];
   return [...new Set(arr.filter((v) => typeof v === 'string' && v.length < 80))].slice(0, max);
+}
+
+function sanitizeContract(raw) {
+  if (!isPlainObject(raw)) return null;
+  const text = (v, max = 120) => (typeof v === 'string' && v.length <= max ? v : '');
+  const id = text(raw.id, 48);
+  const room = text(raw.room, 32);
+  if (!id || !ROOM_IDS.has(room)) return null;
+  return {
+    id,
+    template: text(raw.template, 24),
+    category: text(raw.category, 32),
+    title: text(raw.title, 48),
+    room,
+    description: text(raw.description, 220),
+    objective: text(raw.objective, 220),
+    difficulty: Number.isFinite(raw.difficulty) ? Math.max(1, Math.min(4, Math.round(raw.difficulty))) : 1,
+    xp: Number.isFinite(raw.xp) ? Math.max(0, Math.min(500, Math.round(raw.xp))) : 30,
+    credits: Number.isFinite(raw.credits) ? Math.max(0, Math.min(99, Math.round(raw.credits))) : 1,
+    seed: Number.isFinite(raw.seed) ? raw.seed >>> 0 : 0x5eed07,
+    period: Number.isFinite(raw.period) ? Math.max(28, Math.min(60, Math.round(raw.period))) : 44,
+    message: text(raw.message, 160),
+  };
+}
+
+function sanitizeTransmissions(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isPlainObject)
+    .map((tx) => ({
+      id: typeof tx.id === 'string' ? tx.id.slice(0, 32) : '',
+      source: typeof tx.source === 'string' ? tx.source.slice(0, 24) : '',
+      room: ROOM_IDS.has(tx.room) ? tx.room : 'ops',
+      message: typeof tx.message === 'string' ? tx.message.slice(0, 180) : '',
+    }))
+    .filter((tx) => tx.id && tx.message)
+    .slice(-40);
 }
 
 export function validateSave(raw) {
@@ -101,6 +152,18 @@ export function validateSave(raw) {
             reads: Number.isFinite(raw.counter.reads) ? raw.counter.reads : 0,
           }
         : { hints: 0, scans: 0, reads: 0 },
+      research: {
+        xp: Number.isFinite(raw.research?.xp) ? Math.max(0, Math.min(1000000, raw.research.xp)) : 0,
+        credits: Number.isFinite(raw.research?.credits) ? Math.max(0, Math.min(1000000, raw.research.credits)) : 0,
+      },
+      contracts: {
+        seed: Number.isFinite(raw.contracts?.seed) ? raw.contracts.seed >>> 0 : base.contracts.seed,
+        active: sanitizeContract(raw.contracts?.active),
+        done: sanitizeStringArray(raw.contracts?.done, 300),
+      },
+      upgrades: sanitizeStringArray(raw.upgrades, 30),
+      achievements: sanitizeStringArray(raw.achievements, 30),
+      transmissions: sanitizeTransmissions(raw.transmissions),
     },
   };
 }

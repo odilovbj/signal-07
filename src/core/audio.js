@@ -88,6 +88,8 @@ const AMBIENCE = {
   bio_awake: { noise: 0.022, freq: 380, q: 0.6, hum: 0.015, humFreq: 48, lfo: 0.0026 },
   archive: { noise: 0.008, freq: 520, q: 0.9, hum: 0.006, humFreq: 60, lfo: 0.0012 },
   archive_awake: { noise: 0.011, freq: 660, q: 1.0, hum: 0.009, humFreq: 60, lfo: 0.0016 },
+  observatory: { noise: 0.009, freq: 1180, q: 0.45, hum: 0.004, humFreq: 64, lfo: 0.0014 },
+  observatory_awake: { noise: 0.013, freq: 1450, q: 0.55, hum: 0.006, humFreq: 64, lfo: 0.002 },
   reactor: { noise: 0.022, freq: 180, q: 0.6, hum: 0.02, humFreq: 42, lfo: 0.0055 },
   reactor_awake: { noise: 0.026, freq: 210, q: 0.7, hum: 0.024, humFreq: 42, lfo: 0.0065 },
   core: { noise: 0.012, freq: 120, q: 1.1, hum: 0.026, humFreq: 38, lfo: 0.0075 },

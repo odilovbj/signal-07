@@ -1,0 +1,81 @@
+import { C } from '../../art/palette.js';
+import { shell } from './shell.js';
+
+// Remote greenhouse. Accessed from the Lumen Network map; the south lift returns
+// to Operations. Built entirely from the existing procedural prop set.
+export const biosphere = {
+  id: 'biosphere',
+  name: 'THE BIOSPHERE',
+  sub: 'REMOTE ARRAY · GREENHOUSE 2',
+  ambience: 'bio',
+  theme: C.green,
+  seed: 83,
+  fill: { x: 210, y: 150, r: 260, color: C.green, alpha: 0.09 },
+  cols: 26,
+  rows: 15,
+  wallRows: 3,
+  network: true,
+  map: shell(26, 15, {
+    southGap: [10, 13],
+    patches: [
+      { ch: ',', x: 5, y: 6, w: 7, h: 2 },
+      { ch: ',', x: 16, y: 9, w: 6, h: 2 },
+      { ch: ':', x: 9, y: 12, w: 8, h: 1 },
+      { ch: '~', x: 3, y: 10, w: 1, h: 1 },
+      { ch: '~', x: 22, y: 7, w: 1, h: 1 },
+    ],
+  }),
+  doors: [
+    { id: 'bio2_ops', side: 'south', x: 160, w: 32, to: 'ops', spawn: { x: 240, y: 190, facing: 'down' }, label: 'OPS LIFT' },
+  ],
+  props: [
+    { type: 'window', x: 48, y: 48, solid: false, id: 'bio2_glass1', opts: { bays: 3, beam: false } },
+    { type: 'window', x: 176, y: 48, solid: false, id: 'bio2_glass2', opts: { bays: 2, beam: false } },
+    { type: 'tank', x: 32, y: 106, solid: true, id: 'bio2_tank1' },
+    { type: 'tank', x: 72, y: 106, solid: true, id: 'bio2_tank2' },
+    { type: 'tank', x: 320, y: 106, solid: true, id: 'bio2_tank3' },
+    { type: 'plant', x: 104, y: 86, solid: false, id: 'bio2_fern1' },
+    { type: 'plant', x: 120, y: 92, solid: false, id: 'bio2_fern2' },
+    { type: 'plant', x: 160, y: 84, solid: false, id: 'bio2_fern3' },
+    { type: 'plant', x: 250, y: 92, solid: true, id: 'bio2_fern4' },
+    { type: 'plant', x: 286, y: 148, solid: true, id: 'bio2_fern5' },
+    { type: 'plant', x: 58, y: 164, solid: true, id: 'bio2_fern6' },
+    { type: 'pod', x: 276, y: 132, solid: true, id: 'bio2_pod1', opts: { lit: true } },
+    { type: 'pod', x: 344, y: 132, solid: true, id: 'bio2_pod2', opts: { lit: false } },
+    { type: 'terminal', x: 38, y: 92, solid: false, id: 'bio2_uplink' },
+    { type: 'bench', x: 154, y: 158, solid: true, id: 'bio2_bench' },
+    { type: 'table', x: 92, y: 190, solid: true, id: 'bio2_table' },
+    { type: 'jar', x: 108, y: 178, solid: false, opts: { color: C.green } },
+    { type: 'shelf', x: 262, y: 58, solid: true, id: 'bio2_shelf' },
+    { type: 'lamp', x: 206, y: 52, solid: false },
+    { type: 'lamp', x: 134, y: 52, solid: false, opts: { flicker: true } },
+  ],
+  interactables: [
+    { id: 'net_uplink', x: 49, y: 92, label: 'NETWORK UPLINK', radius: 26 },
+    { id: 'bio2_specimen', x: 335, y: 94, label: 'GLASS SPECIMEN', radius: 26 },
+    { id: 'bio2_irrigation', x: 90, y: 120, label: 'IRRIGATION VALVE', radius: 24 },
+    { id: 'bio2_canopy', x: 135, y: 56, label: 'CANOPY WINDOW', radius: 26 },
+    { id: 'bio2_pod', x: 298, y: 122, label: 'SEED VAULT POD', radius: 24 },
+    { id: 'bio2_shelf', x: 290, y: 52, label: 'SEED INDEX', radius: 24 },
+  ],
+  decals: [
+    { kind: 'stencil', text: 'B2', x: 198, y: 188, scale: 3, alpha: 0.06, color: C.green },
+    { kind: 'line', x: 36, y: 132, w: 80, alpha: 0.24 },
+    { kind: 'line', x: 280, y: 132, w: 64, alpha: 0.2 },
+  ],
+  labels: [{ text: 'B2', x: 336, y: 30, color: C.greenDark, scale: 3, frame: false }],
+  lights: [
+    { x: 96, y: 90, r: 110, color: C.green, alpha: 0.09, fixture: true },
+    { x: 240, y: 72, r: 90, color: C.cyan, alpha: 0.07 },
+    { x: 320, y: 118, r: 88, color: C.greenLite, alpha: 0.08, pulse: true, pulseSpeed: 0.45 },
+    { x: 160, y: 150, r: 80, color: C.amber, alpha: 0.04 },
+  ],
+  wallDetails: [
+    { kind: 'vent', x: 148, y: 13 },
+    { kind: 'pipe', x: 26, y: 20 },
+    { kind: 'box', x: 354, y: 14 },
+    { kind: 'stripe', x: 220, y: 44, w: 36 },
+  ],
+  overhead: [{ x: 90, len: 8 }, { x: 292, len: 10 }],
+  motes: 46,
+};

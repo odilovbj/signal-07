@@ -86,7 +86,7 @@ for (const id of ROOM_ORDER) {
   }
 }
 for (const id of ROOM_ORDER) {
-  if (id !== 'airlock' && !seen.has(id)) errors.push(`room ${id} is unreachable`);
+  if (id !== 'airlock' && !seen.has(id) && !ROOM_DEFS[id]?.network) errors.push(`room ${id} is unreachable`);
 }
 
 // Required project files.

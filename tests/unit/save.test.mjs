@@ -92,6 +92,30 @@ test('write, read, delete round-trip', () => {
   assert.equal(hasSave(storage), false);
 });
 
+test('new save includes the research network defaults', () => {
+  const save = newSave(1000);
+  assert.deepEqual(save.research, { xp: 0, credits: 0 });
+  assert.equal(save.contracts.active, null);
+  assert.deepEqual(save.contracts.done, []);
+  assert.deepEqual(save.upgrades, []);
+  assert.deepEqual(save.achievements, []);
+  assert.deepEqual(save.transmissions, []);
+});
+
+test('legacy saves without network fields receive safe defaults', () => {
+  const save = newSave(1000);
+  delete save.research;
+  delete save.contracts;
+  delete save.upgrades;
+  delete save.achievements;
+  delete save.transmissions;
+  const result = validateSave(save);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.save.research, { xp: 0, credits: 0 });
+  assert.equal(result.save.contracts.active, null);
+  assert.deepEqual(result.save.upgrades, []);
+});
+
 test('storage failures never throw', () => {
   const broken = {
     getItem() {

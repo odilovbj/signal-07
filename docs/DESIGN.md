@@ -100,6 +100,28 @@ Doors are diegetic bulkheads with lock lights and floor labels. The hub points a
 the current objective with a subtle floor arrow. Autosave fires on every room
 change, puzzle completion, record pickup and ending choice.
 
+## The Lumen Network
+
+The field journal's NETWORK tab turns the station into one node of a larger
+research network. The six Station 07 decks remain physically connected; the
+remote **Biosphere** and **Observatory** are reached by network travel once their
+story prerequisites are met. Sealed nodes show a concrete unlock hint rather than
+pretending to be playable.
+
+| Facility | Identity | Access |
+| --- | --- | --- |
+| Biosphere | overgrown greenhouse, seed vault, green/cyan light | after L-07 |
+| Observatory | orbital watch, instrument ring, violet/cyan glass | after the shared carrier |
+| Reactor | industrial core descent | after 44-C |
+
+The JOBS tab generates three deterministic field investigations from a saved
+seed and completion count. Categories change the framing; all four resolve
+through the seeded pulse-survey instrument, with difficulty rising and rewards
+paid once. Research XP levels every 80 points; credits buy a scanner upgrade
+that starts surveys filtered. Accepted missions, offer results, recovered
+transmissions and achievements all survive refresh. The main mystery remains the
+campaign spine; network work is optional and always returns new evidence or lore.
+
 ## Visual direction
 
 - Deep navy/charcoal structures; teal/cyan signal light; amber warmth; violet

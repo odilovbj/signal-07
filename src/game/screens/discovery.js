@@ -77,7 +77,15 @@ export class Discovery {
     const y = cardY + slide;
 
     // tag header
-    const label = this.kind === 'brief' ? 'FIELD ASSIGNMENT' : this.kind === 'ending' ? 'FINAL RECORD' : 'EVIDENCE LOGGED';
+    const label =
+      this.kind === 'brief'
+        ? 'FIELD ASSIGNMENT'
+        : this.kind === 'ending'
+          ? 'FINAL RECORD'
+          : this.kind === 'investigation'
+            ? 'INVESTIGATION COMPLETE'
+            : 'EVIDENCE LOGGED';
+
     px(ctx, cardX, y, cardW, 14, withAlpha(C.ink, 0.9));
     px(ctx, cardX, y, 3, 14, this.accent);
     font.draw(ctx, label, cardX + 8, y + 4, { color: this.accent });
