@@ -1,0 +1,65 @@
+import { C } from '../../art/palette.js';
+import { shell } from './shell.js';
+
+export const archive = {
+  id: 'archive',
+  name: 'THE ARCHIVE',
+  sub: 'DECK 1 · RECORD VAULT',
+  ambience: 'archive',
+  theme: C.amber,
+  seed: 59,
+  fill: { x: 180, y: 140, r: 220, color: C.amber, alpha: 0.08 },
+  cols: 24,
+  rows: 14,
+  wallRows: 3,
+  map: shell(24, 14, {
+    southGap: [10, 12],
+    patches: [
+      { ch: ':', x: 3, y: 6, w: 18, h: 1 },
+      { ch: ',', x: 9, y: 10, w: 6, h: 1 },
+      { ch: '~', x: 9, y: 11, w: 6, h: 1 },
+    ],
+  }),
+  doors: [
+    { id: 'arch_ops', side: 'south', x: 160, w: 32, to: 'ops', spawn: { x: 240, y: 190, facing: 'down' }, label: 'OPS' },
+  ],
+  props: [
+    { type: 'shelf', x: 24, y: 84, solid: true, id: 'arch_shelf1' },
+    { type: 'shelf', x: 84, y: 84, solid: true, id: 'arch_shelf2' },
+    { type: 'shelf', x: 296, y: 84, solid: true, id: 'arch_shelf3' },
+    { type: 'reader', x: 160, y: 132, solid: true, id: 'arch_reader' },
+    { type: 'terminal', x: 40, y: 128, solid: false, id: 'arch_term' },
+    { type: 'board', x: 216, y: 78, solid: false, id: 'arch_board' },
+    { type: 'table', x: 240, y: 176, solid: true, id: 'arch_table' },
+    { type: 'chair', x: 136, y: 152, solid: true, id: 'arch_chair' },
+    { type: 'locker', x: 348, y: 118, solid: true, id: 'arch_locker' },
+    { type: 'crate', x: 44, y: 186, solid: true, id: 'arch_crate' },
+    { type: 'plant', x: 320, y: 200, solid: true, id: 'arch_plant', opts: { dry: true } },
+    { type: 'lamp', x: 100, y: 48, solid: false, opts: { flicker: true } },
+    { type: 'lamp', x: 280, y: 48, solid: false },
+  ],
+  interactables: [
+    { id: 'arch_reader', x: 175, y: 118, label: 'RECORD READER', radius: 28 },
+    { id: 'arch_shelf_a', x: 52, y: 76, label: 'SHELF A · 2049', radius: 24 },
+    { id: 'arch_shelf_b', x: 112, y: 76, label: 'SHELF B · 2050', radius: 24 },
+    { id: 'arch_shelf_c', x: 324, y: 76, label: 'SEALED SHELF', radius: 24 },
+    { id: 'arch_board', x: 236, y: 78, label: 'INCIDENT BOARD', radius: 26 },
+    { id: 'arch_table', x: 262, y: 172, label: 'SCATTERED NOTES', radius: 22 },
+    { id: 'arch_term', x: 51, y: 128, label: 'INDEX TERMINAL', radius: 24 },
+  ],
+  labels: [{ text: 'A1', x: 316, y: 30, color: C.amberDark, scale: 3, frame: false }],
+  lights: [
+    { x: 100, y: 60, r: 80, color: C.amber, alpha: 0.07, fixture: true, flicker: true },
+    { x: 280, y: 60, r: 80, color: C.amber, alpha: 0.06, fixture: true },
+    { x: 170, y: 140, r: 90, color: C.amber, alpha: 0.08 },
+    { x: 350, y: 120, r: 60, color: C.violet, alpha: 0.04 },
+  ],
+  wallDetails: [
+    { kind: 'vent', x: 196, y: 13 },
+    { kind: 'box', x: 12, y: 15 },
+    { kind: 'stripe', x: 152, y: 44, w: 32 },
+    { kind: 'pipe', x: 368, y: 22 },
+  ],
+  overhead: [{ x: 60, len: 8 }, { x: 330, len: 6 }],
+  motes: 20,
+};

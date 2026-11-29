@@ -1,0 +1,135 @@
+# SIGNAL 07: THE LUMEN MYSTERY
+
+An original 2D pixel-art science-fiction mystery built from scratch as a playable
+browser game. Explore the abandoned Lumen Network research station, restore its
+damaged biological signals, and discover what "THE SILENCE" really was.
+
+**Find the signal. Restore the truth.**
+
+![SIGNAL 07 title screen](docs/media/title.png)
+
+## Play
+
+```bash
+npm start
+# open http://localhost:4173
+```
+
+No build step, no runtime dependencies. Serving over HTTP is required because the
+game is built from ES modules. Any static file server works. The game is designed
+for a desktop browser with a keyboard and mouse; touch controls are not included.
+
+### Controls
+
+| Action | Keys |
+| --- | --- |
+| Move | `W A S D` / arrow keys |
+| Interact / confirm | `E` / `Enter` |
+| Hurry | hold `Shift` |
+| Puzzle filter / secondary action | `Space` |
+| Lock / commit in a puzzle | `E` |
+| Play loop (rhythm puzzle) | `P` |
+| Clear locks (pulse puzzle) | `R` |
+| PIP hint | `H` |
+| Journal | `Tab` |
+| Pause | `Esc` |
+| Menus | arrows + `E`, or mouse |
+
+## What is in the game
+
+- **Three complete missions** with distinct interactive signal puzzles:
+  1. *THE FIRST PULSE* — tune a phase gate, filter noise and lock three evenly
+     spaced bursts to prove the signal is a repeating message.
+  2. *BENEATH THE NOISE* — isolate a buried carrier with a band filter and align
+     two recordings until their phase coincides.
+  3. *THE MISSING RHYTHM* — reconstruct a damaged beat pattern from archive
+     evidence, hear the loop, and repair it.
+- **A finale** at the Lumen Core with a real, recorded decision and two endings.
+- **A connected station** of six hand-authored rooms: airlock, operations hub,
+  signal lab, bio lab, archive and reactor core.
+- **PIP**, a floating companion with mood states, contextual hints, reactions,
+  and dialogue — never a chatbot, always an in-world character.
+- **An evidence archive** of seven records, a station map, objective tracking and
+  a field journal.
+- **Versioned autosave** with corrupted-save handling and a working Continue.
+- **Procedural art and audio**: one palette, hand-built sprite animation, animated
+  monitors, lights, particles, original synthesized score and effects.
+- **Accessibility**: reduced motion, screen-shake toggle, text speed, high
+  contrast UI, interaction highlights and independent volume sliders.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Operations hub](docs/media/ops.png) | ![Pulse puzzle](docs/media/pulse.png) |
+| ![Phase comparison](docs/media/compare.png) | ![Rhythm reconstruction](docs/media/rhythm.png) |
+| ![Field journal](docs/media/journal.png) | ![The core decision](docs/media/ending.png) |
+
+## Technology
+
+- Vanilla JavaScript (ES modules), HTML5 Canvas 2D, WebAudio.
+- No frameworks, no external assets, no network services.
+- Fixed 384×216 internal resolution, nearest-neighbour integer scaling,
+  16 px tiles, 14×22 player sprite.
+- Fixed 60 Hz gameplay updates, interpolated camera, dirty-free immediate mode
+  canvas rendering tuned for a small pixel surface.
+
+## Project structure
+
+```
+index.html                 entry point
+server.mjs                 zero-dependency static server
+src/
+  main.js                  app shell, scene routing, scaling, error recovery
+  core/                    loop, input, audio, save, settings, RNG
+  art/                     palette, 5×7 bitmap font, pixel primitives
+  game/
+    game.js                playable scene, missions, interaction, persistence
+    room.js                deck renderer + collision
+    rooms/                 six authored deck definitions
+    player.js, pip.js      animated characters
+    props.js               procedural station furniture and machines
+    dialogue.js, hud.js    in-world narrative UI
+    puzzles/               pulse, compare, rhythm + terminal chrome
+    screens/               title, settings, info, journal, discovery, ending
+  data/script.js           story, evidence, flavour text
+tests/unit/                save, settings, missions, puzzle logic
+tests/e2e/                 browser smoke, UI and full playthrough
+tools/check.mjs            static project check
+docs/                      design, architecture, licenses, QA
+```
+
+## Testing
+
+```bash
+npm test             # 23 unit tests (Node)
+npm run check        # syntax + import + asset checks
+npm run test:e2e     # headless Chromium: smoke + UI + full playthrough
+npm run test:e2e:ui  # UI flows only
+```
+
+The e2e suite uses `playwright-core` as a dev dependency and a locally cached
+Chromium. Set `CHROME_PATH` if your browser lives elsewhere.
+
+QA is not decorative: the playthrough test actually solves every puzzle with
+keyboard input, reaches the ending, then reloads and continues the save.
+
+## Save data
+
+Progress is stored under `signal07.save.v1`, preferences under
+`signal07.settings.v1`. Saves are versioned, validated and clamped; inconsistent
+records are rejected rather than loaded into a soft-locked state.
+
+## A note on the science
+
+The game draws on real ideas — biological rhythms, periodicity, signal-to-noise
+ratios, phase, synchronization — and explains them through play. The Lumen
+Network, its core, and its reconstruction terminals are explicitly fictional
+science-fiction technology, not claims about real laboratories.
+
+## Credits and licensing
+
+All code, art, music and sound in this repository are original work created for
+this project. Art is generated procedurally at runtime from one palette; audio is
+synthesized in the browser. No third-party game assets are used. See
+`docs/ASSET-LICENSES.md` and `LICENSE`.

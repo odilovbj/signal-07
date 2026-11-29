@@ -1,0 +1,77 @@
+# Quality assurance
+
+## Automated suites
+
+| Suite | Command | Coverage | Result |
+| --- | --- | --- | --- |
+| Static check | `npm run check` | 39 JS files parsed, local imports resolve, 107 font glyphs validated, 6 room maps/doors/spawns validated | pass |
+| Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, all three puzzle algorithms | 23/23 |
+| UI e2e | `npm run test:e2e:ui` | Title, settings (audio sliders, reduced motion, persistence), controls, pause, pause settings, journal open/close, hints, 16:9 scaling, continue state, new-game confirmation, corrupt save, audio context, frame pacing | 23/23 |
+| Playthrough | `npm run test:e2e:play` | New game → real door traversal → three puzzles solved with keyboard input → all evidence → ending choice → credits → reload → Continue | 15/15 |
+| Smoke | `npm run smoke` | Boot, title, new game, walk airlock → ops → signal lab, screenshots | pass |
+
+`npm run test:e2e` starts the static server when needed and runs the UI and
+playthrough suites in headless Chromium. Screenshots are written to
+`tests/e2e/shots/` for visual review.
+
+## Defects found during QA and fixed
+
+- Puzzle completion callbacks were cleared by `finish()`, blocking mission
+  progression even after a correct solve.
+- Pulse lock coherence used fractional sample indices, producing `NaN`; locking
+  now searches the local burst and centres on its weighted peak.
+- Rhythm cells reused the base class numeric `flash` field as a `Set`, throwing
+  every frame after the first beat playback.
+- Journal close nulled its own reference and then dereferenced it, throwing on
+  exit.
+- Settings screen referenced an unimported `radialLight`, blanking the frame.
+- Space was mapped to both "filter" and "confirm", so filtering could also lock
+  or commit a puzzle; secondary actions now use the dedicated advance binding.
+- Room/mission cards and objective toasts stacked on top of each other and on
+  door labels; layering and placement were corrected.
+- New game after an existing save skipped the assignment briefing; new games are
+  always fresh and now ask for confirmation before overwriting.
+- Continue was not preselected when a save existed; it is now the default item.
+- Saves could spawn the player inside furniture after a content change; spawn
+  positions now fall back to a safe point.
+- A transient render error used to freeze the game permanently; the shell now
+  retries after four seconds and logs the original stack.
+
+## Manual checks performed
+
+- Full playthrough in Chromium at 1152×648 and 900×600.
+- Door transitions both directions; locked doors and their PIP lines.
+- All six rooms loaded, all interactables responded with either flavour,
+  evidence, power routing, a puzzle or the finale.
+- Pause/resume, save feedback, manual save, return to title, Continue, new game
+  confirmation, settings persistence across reloads.
+- Reduced motion and high-contrast modes; text speed variations; volume sliders.
+- Journal tabs (mission/evidence/controls), map state, locked core marker.
+- Ending: both options reachable; chosen ending persisted with E07; credits and
+  return to title.
+- Corrupted save disabled Continue and displayed a warning.
+- Console is free of errors on the tested flows.
+
+## Known limitations
+
+- Keyboard and mouse only; no touch/mobile adaptation is claimed.
+- Progress is stored in this browser profile's `localStorage`; clearing site data
+  erases it. There is no cloud save.
+- Fullscreen must be toggled from Settings after a user gesture (browser policy);
+  the stored preference is not auto-applied on load.
+- The audio engine depends on WebAudio; when blocked, the game runs silently by
+  design.
+- Automated coverage uses Chromium. Firefox is expected to work (standard Canvas
+  2D/WebAudio APIs) but should be spot-checked before a public release.
+
+## Release checklist
+
+- [x] Title, Continue and new-game confirmation
+- [x] All missions and endings reachable
+- [x] Save/load round-trip and corrupt-save handling
+- [x] No console errors in automated flows
+- [x] Volume, motion, contrast and text-speed settings
+- [x] Static build served over HTTP
+- [x] Original assets and documented licenses
+- [ ] Cross-browser spot check (Firefox/Safari) before public launch
+- [ ] Human playtest notes incorporated after external testing

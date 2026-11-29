@@ -1,0 +1,67 @@
+import { C } from '../../art/palette.js';
+import { shell } from './shell.js';
+
+export const signalLab = {
+  id: 'signal_lab',
+  name: 'SIGNAL ANALYSIS LAB',
+  sub: 'DECK 3 · WAVEFORM SUITE',
+  ambience: 'lab',
+  theme: C.cyan,
+  seed: 31,
+  fill: { x: 200, y: 140, r: 240, color: C.cyan, alpha: 0.08 },
+  cols: 26,
+  rows: 15,
+  wallRows: 3,
+  map: shell(26, 15, {
+    patches: [
+      { ch: ':', x: 6, y: 7, w: 7, h: 1 },
+      { ch: ',', x: 17, y: 6, w: 4, h: 2 },
+      { ch: ':', x: 8, y: 10, w: 3, h: 1 },
+      { ch: '~', x: 23, y: 8, w: 1, h: 1 },
+    ],
+  }),
+  doors: [
+    { id: 'sig_ops', side: 'east', y: 108, to: 'ops', spawn: { x: 60, y: 140, facing: 'right' }, label: 'OPS' },
+  ],
+  props: [
+    { type: 'window', x: 116, y: 48, solid: false, id: 'sig_window', opts: { bays: 4, beam: true } },
+    { type: 'signal_desk', x: 88, y: 104, solid: true, id: 'sig_desk' },
+    { type: 'terminal', x: 44, y: 72, solid: false, id: 'sig_term_wall' },
+    { type: 'console', x: 180, y: 84, solid: true, id: 'sig_console' },
+    { type: 'server', x: 216, y: 96, solid: true, id: 'sig_server1' },
+    { type: 'server', x: 238, y: 96, solid: true, id: 'sig_server2' },
+    { type: 'server', x: 260, y: 96, solid: true, id: 'sig_server3' },
+    { type: 'board', x: 296, y: 92, solid: false, id: 'sig_board' },
+    { type: 'bench', x: 216, y: 160, solid: true, id: 'sig_bench' },
+    { type: 'chair', x: 160, y: 116, solid: true, id: 'sig_chair' },
+    { type: 'chair', x: 76, y: 122, solid: true, id: 'sig_chair2' },
+    { type: 'plant', x: 56, y: 216, solid: true, id: 'sig_plant' },
+    { type: 'spool', x: 300, y: 210, solid: true, id: 'sig_spool' },
+    { type: 'table', x: 120, y: 196, solid: true, id: 'sig_table' },
+    { type: 'jar', x: 126, y: 180, solid: false, id: 'sig_jar1', opts: { color: C.cyan } },
+    { type: 'jar', x: 148, y: 180, solid: false, id: 'sig_jar2', opts: { color: C.green } },
+  ],
+  interactables: [
+    { id: 'sig_terminal', x: 121, y: 92, label: 'SIGNAL CONSOLE', radius: 30 },
+    { id: 'sig_wallterm', x: 55, y: 72, label: 'REFERENCE LOG', radius: 24 },
+    { id: 'sig_board', x: 316, y: 92, label: 'SPECTRUM BOARD', radius: 26 },
+    { id: 'sig_console', x: 195, y: 84, label: 'FILTER RACK', radius: 24 },
+    { id: 'sig_window_look', x: 155, y: 56, label: 'OBSERVATION GLASS', radius: 26 },
+    { id: 'sig_table', x: 142, y: 192, label: 'SAMPLE TRAY', radius: 22 },
+  ],
+  labels: [{ text: 'D3', x: 336, y: 30, color: C.tealDeep, scale: 3, frame: false }],
+  lights: [
+    { x: 150, y: 84, r: 130, color: C.cyan, alpha: 0.09, fixture: true },
+    { x: 40, y: 70, r: 70, color: C.teal, alpha: 0.08 },
+    { x: 250, y: 90, r: 80, color: C.teal, alpha: 0.07 },
+    { x: 140, y: 160, r: 70, color: C.cyan, alpha: 0.05, pulse: true, pulseSpeed: 0.6 },
+  ],
+  wallDetails: [
+    { kind: 'vent', x: 210, y: 12 },
+    { kind: 'box', x: 14, y: 14 },
+    { kind: 'pipe', x: 252, y: 20 },
+    { kind: 'stripe', x: 130, y: 44, w: 44 },
+  ],
+  overhead: [{ x: 200, len: 8 }, { x: 66, len: 5 }],
+  motes: 26,
+};

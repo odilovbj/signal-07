@@ -1,0 +1,72 @@
+import { C } from '../../art/palette.js';
+import { shell } from './shell.js';
+
+export const airlock = {
+  id: 'airlock',
+  name: 'AIRLOCK 07',
+  sub: 'ENTRY · DECONTAMINATION',
+  ambience: 'ops',
+  theme: C.teal,
+  seed: 11,
+  fill: { x: 192, y: 140, r: 230, color: C.cyan, alpha: 0.08 },
+  cols: 24,
+  rows: 14,
+  wallRows: 3,
+  map: shell(24, 14, {
+    southGap: [10, 13],
+    patches: [
+      { ch: '~', x: 9, y: 12, w: 6, h: 1 },
+      { ch: ',', x: 3, y: 11, w: 4, h: 2 },
+      { ch: ':', x: 14, y: 5, w: 4, h: 1 },
+    ],
+  }),
+  doors: [
+    { id: 'air_ops', side: 'north', x: 176, w: 32, to: 'ops', spawn: { x: 240, y: 96, facing: 'down' }, label: 'OPS' },
+  ],
+  props: [
+    { type: 'hatch', x: 170, y: 206, solid: false, id: 'air_hatch' },
+    { type: 'window', x: 24, y: 48, solid: false, id: 'air_window' },
+    { type: 'locker', x: 24, y: 108, solid: true, id: 'air_locker' },
+    { type: 'locker', x: 46, y: 108, solid: true, id: 'air_locker2' },
+    { type: 'crate', x: 66, y: 108, solid: true, id: 'air_crate' },
+    { type: 'crate', x: 86, y: 100, solid: true, id: 'air_crate2' },
+    { type: 'crate', x: 70, y: 128, solid: true, id: 'air_crate3' },
+    { type: 'terminal', x: 300, y: 84, solid: false, id: 'air_terminal' },
+    { type: 'spool', x: 320, y: 132, solid: true, id: 'air_spool' },
+    { type: 'bench', x: 260, y: 180, solid: true, id: 'air_bench' },
+    { type: 'plant', x: 152, y: 178, solid: true, id: 'air_plant', opts: { dry: true } },
+    { type: 'chair', x: 240, y: 192, solid: true, id: 'air_chair' },
+    { type: 'table', x: 96, y: 190, solid: true, id: 'air_table' },
+    { type: 'jar', x: 104, y: 176, solid: false, opts: { color: C.cyan } },
+    { type: 'spool', x: 130, y: 206, solid: true, id: 'air_spool2' },
+  ],
+  interactables: [
+    { id: 'air_log', x: 311, y: 84, label: 'STATION LOG', radius: 26 },
+    { id: 'air_locker_use', x: 33, y: 104, label: 'FIELD LOCKER', radius: 24 },
+    { id: 'air_crate_open', x: 76, y: 104, label: 'SUPPLY CRATE', radius: 22 },
+    { id: 'air_window_look', x: 62, y: 56, label: 'PORTHOLE', radius: 22 },
+    { id: 'air_spool', x: 328, y: 128, label: 'CABLE SPOOL', radius: 20 },
+    { id: 'air_table', x: 116, y: 186, label: 'ENTRY DESK', radius: 22 },
+    { id: 'air_door_south', x: 192, y: 202, label: 'SEALED HATCH', radius: 22 },
+  ],
+  decals: [
+    { kind: 'stencil', text: '07', x: 192, y: 152, scale: 4, alpha: 0.07, color: C.cyan },
+    { kind: 'circle', x: 192, y: 166, rx: 40, ry: 6, alpha: 0.12 },
+    { kind: 'line', x: 96, y: 196, w: 96, alpha: 0.3 },
+  ],
+  labels: [],
+  lights: [
+    { x: 96, y: 80, r: 90, color: C.cyan, alpha: 0.1, flicker: true, fixture: true },
+    { x: 288, y: 70, r: 80, color: C.teal, alpha: 0.09 },
+    { x: 192, y: 58, r: 60, color: C.amber, alpha: 0.08 },
+  ],
+  wallDetails: [
+    { kind: 'vent', x: 122, y: 13 },
+    { kind: 'box', x: 216, y: 14 },
+    { kind: 'stripe', x: 108, y: 44, w: 36 },
+    { kind: 'pipe', x: 342, y: 20 },
+  ],
+  overhead: [{ x: 122, len: 10 }, { x: 332, len: 7 }],
+  motes: 22,
+  start: { x: 192, y: 176, facing: 'up' },
+};
