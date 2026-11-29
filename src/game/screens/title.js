@@ -131,7 +131,8 @@ export class TitleScene {
         return { SettingsScene: mod.SettingsScene, InfoScene: info.InfoScene };
       });
     }
-    if (!this.app.audio.ctx) this.app.audio.setTheme?.('title');
+    this.app.audio.musicWanted = 'title';
+    this.app.audio.setTheme?.('title');
   }
 
   update(dt, app, blocked) {
