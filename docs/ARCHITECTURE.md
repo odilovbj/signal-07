@@ -19,6 +19,7 @@
 | World | `game/rooms/*`, `room.js`, `props.js` | deck maps, collision, procedural environment rendering |
 | Actors | `player.js`, `pip.js` | movement, collision response, sprite composition, companion behaviour |
 | Narrative | `dialogue.js`, `data/script.js`, `screens/discovery.js` | typed dialogue, portraits, choices, evidence cards |
+| Memory | `data/signals.js`, `screens/journal.js` | restored waveform records, memory links, journal SIGNALS tab |
 | Progression | `missions.js`, `game.js` | mission predicates, door locks, objectives, save triggers |
 | Puzzles | `puzzles/base.js`, `pulse.js`, `compare.js`, `rhythm.js` | terminal chrome and three interactive mechanics |
 | Screens | `title.js`, `settings.js`, `info.js`, `journal.js`, `ending.js` | menus, field journal, finale |

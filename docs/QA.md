@@ -4,10 +4,10 @@
 
 | Suite | Command | Coverage | Result |
 | --- | --- | --- | --- |
-| Static check | `npm run check` | 39 JS files parsed, local imports resolve, 107 font glyphs validated, 6 room maps/doors/spawns validated | pass |
-| Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, all three puzzle algorithms | 23/23 |
-| UI e2e | `npm run test:e2e:ui` | Title, settings, controls, pause, journal, three-tier hints, 16:9 scaling, continue, new-game confirmation, corrupt save, audio context, frame pacing | 25/25 |
-| Playthrough | `npm run test:e2e:play` | New game → real door traversal → puzzle hint tiers → three puzzles solved → First Resonance → all evidence → ending → credits → reload → Continue | 17/17 |
+| Static check | `npm run check` | 40 JS files parsed, local imports resolve, 107 font glyphs validated, 6 room maps/doors/spawns validated | pass |
+| Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, signal-memory derivation, all three puzzle algorithms | 27/27 |
+| UI e2e | `npm run test:e2e:ui` | Title, settings, controls, pause, journal, signal-memory tab, three-tier hints, puzzle hint affordance, 16:9 scaling, continue, new-game confirmation, corrupt save, audio context, frame pacing | 26/26 |
+| Playthrough | `npm run test:e2e:play` | New game → real door traversal → puzzle hint tiers → three puzzles solved → First Resonance transmission → all evidence → signal-memory archive → ending → credits → reload → Continue | 19/19 |
 | Smoke | `npm run smoke` | Boot, title, new game, walk airlock → ops → signal lab, screenshots | pass |
 
 `npm run test:e2e` starts the static server when needed and runs the UI and
@@ -51,8 +51,10 @@ playthrough suites in headless Chromium. Screenshots are written to
   confirmation, settings persistence across reloads.
 - Reduced motion and high-contrast modes; text speed variations; volume sliders.
 - All three hint tiers in the field and inside a live puzzle; resonance sequence
-  completion; awake ambience after M1; spatial door/step/interaction audio.
-- Journal tabs (mission/evidence/controls), map state, locked core marker.
+  completion; unknown transmission panel and message; awake ambience after M1;
+  spatial door/step/interaction audio.
+- Journal tabs (mission/evidence/signals/controls), all three signal-memory cards
+  in locked and restored states, memory-link summary, map state, core marker.
 - Ending: both options reachable; chosen ending persisted with E07; credits and
   return to title.
 - Corrupted save disabled Continue and displayed a warning.

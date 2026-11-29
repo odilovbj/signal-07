@@ -86,8 +86,10 @@ export const LINES = {
   ],
   m1Solved: [
     { text: 'Four identical bursts. Noise does not repeat with that precision — this was produced. Deliberately.', mood: 'surprise' },
+    { text: 'The terminal stamped the reply seventeen years ago. It has been waiting all this time for someone to hear it.', mood: 'worry' },
     { text: 'Logging it as evidence. Whoever sent it wanted a reply. I think the station is still asking.', mood: 'worry' },
   ],
+
   m2Brief: [
     { text: 'Biological Research is east of the hub. Its cultures have been alive this whole time, with no one to feed them.', mood: 'curious' },
     { text: 'Trace B is buried under carrier noise. Sweep the band filter until it resolves, then align its phase with the reference.', mood: 'talk' },

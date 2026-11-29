@@ -423,6 +423,7 @@ export class GameScene {
       y: opts.y ?? 110,
       color: opts.color || C.cyan,
       label: opts.label || 'RESONANCE',
+      transmission: opts.transmission || null,
       onDone: () => this._nextSequence(),
     };
     this.hud.prompt = null;
@@ -431,6 +432,10 @@ export class GameScene {
     this.app.audio.sfx('restore', { pan: this.lastInteractPan || 0 });
     this.app.audio.sfx('resonance', { delay: 0.35, volume: 0.9 });
     this.app.audio.sfx('wake', { delay: 0.1, volume: 0.55 });
+    if (this.resonance.transmission) {
+      this.app.audio.sfx('terminal', { delay: 1.55, volume: 0.55 });
+      this.app.audio.sfx('data', { delay: 1.82, volume: 0.35 });
+    }
     this._shake(2.4);
   }
 
@@ -636,8 +641,17 @@ export class GameScene {
       compare: { x: 216, y: 96, color: C.greenLite, label: 'RESONANCE' },
       rhythm: { x: 175, y: 126, color: C.violetLite, label: 'RESONANCE' },
     }[kind] || { x: this.player.x, y: this.player.y, color: C.cyan, label: 'RESONANCE' };
+    const transmission =
+      kind === 'pulse'
+        ? {
+            source: 'UNKNOWN',
+            date: '17 YEARS AGO',
+            status: 'UNEXPECTED RESPONSE',
+            message: 'WE HEARD YOU.',
+          }
+        : null;
     this._seq([
-      { resonance: { ...resonanceFx, dur: 3.1 } },
+      { resonance: { ...resonanceFx, dur: 3.1, transmission } },
       {
         discovery: {
           kind: 'evidence',
@@ -653,6 +667,7 @@ export class GameScene {
       { dialogue: map.lines },
       () => {
         this.hud.toast(map.next, { accent: C.cyan, life: 5 });
+        this.hud.toast('SIGNAL MEMORY UPDATED · [TAB]', { accent: C.teal, life: 4 });
         this.hud.flashObjective();
         if (this.mission) this._showBanner(this.mission);
         this.pip.setMood('happy', 3);
@@ -940,6 +955,30 @@ export class GameScene {
     px(ctx, 0, 216 - bar, 384, bar, C.ink);
     if (bar > 10) {
       font.draw(ctx, r.label, 192, 5, { color: withAlpha(r.color, Math.min(1, (bar - 10) / 8)), align: 'center' });
+    }
+    if (r.transmission) {
+      const reveal = Math.max(0, Math.min(1, (p - 0.18) / 0.06));
+      if (reveal > 0) {
+        const tw = 236;
+        const th = 56;
+        const tx = 74;
+        const ty = 132;
+        ctx.globalAlpha = reveal;
+        px(ctx, tx, ty, tw, th, C.ink);
+        px(ctx, tx + 1, ty + 1, tw - 2, th - 2, withAlpha(C.deep, 0.98));
+        px(ctx, tx, ty, tw, 1, withAlpha(r.color, 0.8));
+        px(ctx, tx, ty, 2, th, withAlpha(r.color, 0.7));
+        font.draw(ctx, 'INCOMING TRANSMISSION', tx + 7, ty + 5, { color: r.color });
+        font.draw(ctx, `SOURCE: ${r.transmission.source}`, tx + 7, ty + 15, { color: C.mist });
+        font.draw(ctx, `TRANSMISSION DATE: ${r.transmission.date}`, tx + 7, ty + 24, { color: C.steelLite });
+        font.draw(ctx, `STATUS: ${r.transmission.status}`, tx + 7, ty + 33, { color: C.amberLite });
+        if (p > 0.24) {
+          const msg = r.transmission.message;
+          const chars = Math.floor(Math.min(1, (p - 0.24) / 0.05) * msg.length);
+          font.draw(ctx, msg.slice(0, chars), tx + tw / 2, ty + 45, { color: C.white, align: 'center' });
+        }
+        ctx.globalAlpha = 1;
+      }
     }
     for (const [x, y, dx, dy] of [
       [14, 26, 1, 1],

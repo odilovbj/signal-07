@@ -161,7 +161,20 @@ running game.
   Continue still work.
 - No external audio or art assets; no change to the runtime dependency graph.
 
+## Implementation status — v1.2.0 "Signal Memory"
+
+- [x] Journal SIGNALS tab with three derived waveform records, locked/restored
+  states, memory links and a completion thesis.
+- [x] First Resonance transmission reveal: unknown source, seventeen-year date,
+  unexpected-response status and the typed message "WE HEARD YOU."
+- [x] Comparator continuity: Trace A is labelled L-07 MEMORY.
+- [x] SIGNAL MEMORY UPDATED affordance after each restoration; HUD footer says
+  ASK PIP rather than HINT.
+- [x] Regression QA: 27/27 unit, 26/26 UI, 19/19 full playthrough, static check.
+
+
 ## Implementation status — v1.1.0 "Resonance"
+
 
 - [x] Audio v2: layered SFX, spatial panning, ambience beds, ducking, ambient
   events, signal cue language, storm/core profiles.

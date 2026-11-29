@@ -1,6 +1,42 @@
 # Changelog
 
+## 1.2.0 — "Signal Memory"
+
+The competition-polish pass: the restored signals become a persistent record,
+and the first restoration finally says something back.
+
+### Added
+- **Signal Memory tab in the field journal.** Three original waveforms are drawn
+  from progress flags: L-07's four bursts, B-04's shared carrier, and the 2 · 3 · 3
+  archive loop. Locked records appear as flatlines; restored records animate and
+  carry a memory link. With all three, the journal states the thesis: **one
+  phrase, three carriers, one conversation.**
+- **The transmission inside The First Resonance.** As the pulse resolves, an
+  unknown terminal resolves over the room: source unknown, transmission date
+  seventeen years ago, status unexpected response, and the typed message
+  **“WE HEARD YOU.”** It is supported by a delayed terminal/data cue and a new
+  PIP reaction line.
+- **Explicit continuity in the comparator.** Trace A is labelled **L-07 MEMORY**,
+  so the M2 puzzle reads as recognition rather than a new, unrelated task.
+- **“ASK PIP”** replaces the generic hint label in the HUD footer, and every live
+  puzzle terminal shows `[H] ASK PIP` in its chrome.
+
+- Four unit tests for signal-memory derivation and two new e2e checks.
+
+
+### Changed
+- Journal tabs are now MISSION · EVIDENCE · SIGNALS · CONTROLS.
+- Version bumped to 1.2.0.
+
+### Fixed
+- The signal-memory detail card reserves space for body, memory link and summary
+  without clipping or separator overlap.
+
+All prior suites remain green: 27 unit, 26 UI, 19 full-playthrough, static check.
+
+
 ## 1.1.0 — "Resonance"
+
 
 The Phase 2 elevation pass: sound, signature presentation and player guidance.
 

@@ -65,6 +65,15 @@ filter gates the clarity independently from alignment, so both actions matter.
 The rhythm puzzle exposes the interval arithmetic: changing beats changes the
 displayed intervals immediately, and the loop can be played with `P`.
 
+### Signal memory
+
+Every restored trace persists in the journal's SIGNALS tab as an animated,
+recognisable waveform. The records are derived from progress flags, not stored
+separately: four bursts in L-07, a shared carrier in B-04, and the 2 · 3 · 3 loop
+in 44-C. As they accumulate, the journal states the connection explicitly — one
+phrase, three carriers, one conversation. The compare terminal labels Trace A as
+**L-07 MEMORY**, so Mission 2 is framed as recognition rather than a new task.
+
 ## Cast
 
 - **Ryn Kade** — junior field researcher. Warm amber field coat, teal bob, headset,

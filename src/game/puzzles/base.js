@@ -82,7 +82,11 @@ export class PuzzleBase {
     hline(ctx, 12, 27, 360, withAlpha(C.teal, 0.5));
     font.draw(ctx, this.title, 18, 14, { color: C.cyanBright, scale: 1 });
     font.draw(ctx, this.station, 360, 12, { color: C.steelLite, align: 'right' });
-    if (this.hintT <= 0) font.draw(ctx, this.subtitle, 18, 32, { color: C.mist });
+    if (this.hintT <= 0) {
+      font.draw(ctx, this.subtitle, 18, 32, { color: C.mist });
+      font.draw(ctx, '[H] ASK PIP', 360, 32, { color: C.tealLite, align: 'right' });
+    }
+
     // live indicator
     const blink = 0.55 + 0.45 * Math.sin(this.time * 4);
     px(ctx, 368, 20, 2, 2, withAlpha(C.rose, blink));

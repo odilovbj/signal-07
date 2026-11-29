@@ -201,6 +201,10 @@ check('pulse solved', s?.flags?.includes('pulse_restored'), JSON.stringify(s?.fl
 check('E01 logged', s?.evidence?.includes('E01'), JSON.stringify(s?.evidence));
 const firstResonance = await page.evaluate(() => !!window.__SIGNAL07__?.scene?.resonance);
 check('first resonance plays', firstResonance === true);
+const transmission = await page.evaluate(
+  () => window.__SIGNAL07__?.scene?.resonance?.transmission?.status ?? ''
+);
+check('unknown transmission appears', transmission === 'UNEXPECTED RESPONSE', transmission);
 await shot('12c-first-resonance');
 await wait(3400);
 await shot('13-pulse-discovery');
@@ -234,6 +238,22 @@ check('E03 logged', s?.evidence?.includes('E03'), JSON.stringify(s?.evidence));
 await wait(3400);
 await shot('19-rhythm-discovery');
 await dismissDialogue();
+
+await page.keyboard.press('Tab');
+await wait(300);
+await press('ArrowRight', 2, 180);
+const signalMemory = await page.evaluate(() => {
+  const scene = window.__SIGNAL07__?.scene;
+  const flags = scene?.save?.flags || {};
+  return {
+    tab: scene?.journal?.tab ?? -1,
+    traces: ['pulse_restored', 'compare_restored', 'rhythm_restored'].filter((f) => flags[f]).length,
+  };
+});
+check('signal memory holds three traces', signalMemory.tab === 2 && signalMemory.traces === 3, JSON.stringify(signalMemory));
+await shot('19b-signal-memory');
+await page.keyboard.press('Tab');
+await wait(300);
 
 // ---- Finale -----------------------------------------------------------
 await goRoom('reactor', 330, 110);

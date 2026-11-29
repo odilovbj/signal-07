@@ -4,9 +4,11 @@ import { C, withAlpha } from '../../art/palette.js';
 import { px, hline, vline, dashedHLine } from '../../art/pixel.js';
 import { font } from '../../art/font.js';
 import { EVIDENCE } from '../../data/script.js';
+import { signalStates, memoryLink } from '../../data/signals.js';
 import { MISSIONS, MISSION_ORDER, currentMission, objectiveFor } from '../missions.js';
 
-const TABS = ['MISSION', 'EVIDENCE', 'CONTROLS'];
+const TABS = ['MISSION', 'EVIDENCE', 'SIGNALS', 'CONTROLS'];
+
 
 export class JournalOverlay {
   constructor(app, game) {
@@ -43,7 +45,8 @@ export class JournalOverlay {
       this.sel = 0;
       audio?.sfx('ui_move');
     }
-    const count = this.tab === 1 ? this.evidenceList().length : 0;
+    const count = this.tab === 1 ? this.evidenceList().length : this.tab === 2 ? signalStates(this.game.save).length : 0;
+
     if (count > 0) {
       if (input.wasPressed('down')) {
         this.sel = (this.sel + 1) % count;
@@ -81,7 +84,9 @@ export class JournalOverlay {
 
     if (this.tab === 0) this._drawMission(ctx);
     else if (this.tab === 1) this._drawEvidence(ctx);
+    else if (this.tab === 2) this._drawSignals(ctx);
     else this._drawControls(ctx);
+
 
     font.draw(ctx, '↑ ↓ SELECT    ← → SECTION    ESC CLOSE', 192, 200, { color: C.slate2, align: 'center' });
   }
@@ -208,6 +213,136 @@ export class JournalOverlay {
     font.drawWrapped(ctx, ev.body, dx + 10, dy + 46, 164, { color: C.mist, lineHeight: 10, maxLines: 9 });
     if (ev.note) {
       font.drawWrapped(ctx, `NOTE: ${ev.note}`, dx + 10, dy + 122, 164, { color: C.slate2, lineHeight: 9, maxLines: 2 });
+    }
+  }
+
+  _drawSignals(ctx) {
+    const list = signalStates(this.game.save);
+    if (this.sel >= list.length) this.sel = list.length - 1;
+    const listX = 20;
+    const listY = 48;
+    const cardW = 154;
+    const cardH = 42;
+
+    list.forEach((signal, i) => {
+      const y = listY + i * 44;
+      const sel = i === this.sel;
+      px(ctx, listX, y, cardW, cardH, sel ? withAlpha(C.amber, 0.14) : withAlpha(C.navy, 0.55));
+      if (sel) {
+        px(ctx, listX, y, 2, cardH, C.amber);
+        hline(ctx, listX + 2, y, cardW - 2, withAlpha(C.amber, 0.55));
+      }
+      font.draw(ctx, signal.code, listX + 6, y + 4, { color: signal.restored ? C.amber : C.slate2 });
+      font.draw(ctx, signal.id, listX + 20, y + 4, { color: sel ? C.amberLite : signal.restored ? C.mist : C.slate2 });
+      if (signal.restored) px(ctx, listX + cardW - 9, y + 5, 3, 3, C.greenLite);
+      else font.draw(ctx, '×', listX + cardW - 8, y + 4, { color: C.rose, align: 'right' });
+      const shortTitle = signal.title.length > 21 ? signal.title.slice(0, 20) + '…' : signal.title;
+      font.draw(ctx, shortTitle, listX + 6, y + 15, { color: signal.restored ? C.bone : C.slate2 });
+      px(ctx, listX + 6, y + 24, cardW - 12, 14, withAlpha(C.ink, 0.55));
+      this._drawSignalTrace(ctx, signal.kind, listX + 8, y + 25, cardW - 16, 12, signal.restored);
+    });
+
+    const signal = list[this.sel];
+    const dx = 182;
+    const dy = 48;
+    const dw = 182;
+    px(ctx, dx, dy, dw, 136, withAlpha(C.navy, 0.85));
+    px(ctx, dx, dy, dw, 1, withAlpha(C.amber, 0.55));
+    px(ctx, dx, dy, 3, 136, signal.restored ? C.amber : C.slate);
+
+    font.draw(ctx, `SIGNAL ${signal.id}`, dx + 10, dy + 7, { color: signal.restored ? C.amberLite : C.slate2 });
+    font.draw(ctx, signal.restored ? 'RESTORED' : 'NOT HELD', dx + dw - 10, dy + 7, {
+      color: signal.restored ? C.greenLite : C.rose,
+      align: 'right',
+    });
+    font.draw(ctx, signal.source, dx + 10, dy + 17, { color: C.steelLite });
+    const shortTitle = signal.title.length > 25 ? signal.title.slice(0, 24) + '…' : signal.title;
+    font.draw(ctx, shortTitle, dx + 10, dy + 28, { color: signal.restored ? C.bone : C.slate2 });
+
+    px(ctx, dx + 10, dy + 39, dw - 20, 38, withAlpha(C.ink, 0.55));
+    this._drawSignalTrace(ctx, signal.kind, dx + 12, dy + 41, dw - 24, 34, signal.restored);
+
+    if (signal.restored) {
+      font.drawWrapped(ctx, signal.body, dx + 10, dy + 84, dw - 20, {
+        color: C.mist,
+        lineHeight: 9,
+        maxLines: 2,
+      });
+      px(ctx, dx + 10, dy + 104, dw - 20, 1, withAlpha(C.slate, 0.5));
+      font.draw(ctx, 'MEMORY LINK', dx + 10, dy + 108, { color: C.cyan });
+      font.drawWrapped(ctx, signal.memory, dx + 10, dy + 117, dw - 20, {
+        color: C.amberLite,
+        lineHeight: 9,
+        maxLines: 2,
+      });
+    } else {
+      font.drawWrapped(
+        ctx,
+        `Restore trace ${signal.id} to add it to the signal memory.`,
+        dx + 10,
+        dy + 84,
+        dw - 20,
+        { color: C.slate2, lineHeight: 9, maxLines: 3 }
+      );
+      font.draw(ctx, 'RECORD EMPTY', dx + 10, dy + 112, { color: C.slate2 });
+    }
+
+    const link = memoryLink(list);
+    const tone =
+      link.tone === 'complete' ? C.cyanBright : link.tone === 'close' ? C.tealLite : link.tone === 'open' ? C.amber : C.slate2;
+    font.draw(ctx, link.label, 192, 190, { color: tone, align: 'center' });
+
+  }
+
+  // Small pixel waveforms make the restored traces recognizable at a glance.
+  _drawSignalTrace(ctx, kind, x, y, w, h, restored) {
+    const mid = Math.round(y + h / 2);
+    hline(ctx, x, mid, w, withAlpha(C.steel, 0.25));
+    if (!restored) {
+      dashedHLine(ctx, x + 2, mid, w - 4, withAlpha(C.slate, 0.55), 2, 3);
+      px(ctx, x + w - 5, y + 1, 4, 4, withAlpha(C.rose, 0.7));
+      px(ctx, x + w - 4, y + 2, 2, 2, C.ink);
+      return;
+    }
+    const motion = this.app?.settings?.reducedMotion ? 0 : this.time;
+    if (kind === 'pulse') {
+      for (let i = 0; i < w; i++) {
+        const u = i / (w - 1);
+        let v = 0;
+        for (const c of [0.16, 0.4, 0.64, 0.88]) {
+          const d = u - c;
+          v += Math.exp(-(d * d) / 0.0007);
+        }
+        const wobble = Math.sin(motion * 2.5 + i * 0.22) * 0.04;
+        const yy = mid - Math.round(Math.min(1, v + wobble) * h * 0.42);
+        px(ctx, x + i, yy, 1, 1, withAlpha(C.amber, 0.85));
+        if (i % 4 === 0) px(ctx, x + i, Math.min(mid, yy + 1), 1, Math.max(1, mid - yy), withAlpha(C.amber, 0.12));
+      }
+    } else if (kind === 'compare') {
+      for (let i = 0; i < w; i++) {
+        const phase = i * 0.13 + motion * 1.2;
+        const a = Math.sin(phase) * 0.8 + Math.sin(phase * 0.31 + 1.2) * 0.3;
+        const b = Math.sin(phase - 0.85) * 0.46;
+        px(ctx, x + i, mid - Math.round(a * h * 0.34), 1, 1, withAlpha(C.tealLite, 0.8));
+        px(ctx, x + i, mid - Math.round(b * h * 0.34), 1, 1, withAlpha(C.amber, 0.72));
+      }
+    } else if (kind === 'rhythm') {
+      const beats = new Set([0, 2, 5]);
+      const slot = (w - 4) / 8;
+      for (let i = 0; i < 8; i++) {
+        const bx = Math.round(x + 2 + i * slot);
+        if (beats.has(i)) {
+          const pulse = Math.sin(motion * 3 + i) > 0 ? 1 : 0;
+          px(ctx, bx, y + 3, Math.max(2, Math.round(slot) - 3), h - 6, withAlpha(C.amber, 0.55 + pulse * 0.2));
+          px(ctx, bx, y + 3, Math.max(2, Math.round(slot) - 3), 1, C.amberLite);
+        } else {
+          px(ctx, bx, mid, Math.max(2, Math.round(slot) - 3), 1, withAlpha(C.steel, 0.45));
+        }
+      }
+      if (!this.app?.settings?.reducedMotion) {
+        const playhead = Math.round(x + 2 + ((motion * 3) % 8) * slot);
+        vline(ctx, playhead, y + 1, h - 2, withAlpha(C.cyanBright, 0.45));
+      }
     }
   }
 

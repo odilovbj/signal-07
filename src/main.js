@@ -12,7 +12,8 @@ import { TitleScene } from './game/screens/title.js';
 
 const W = 384;
 const H = 216;
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
+
 
 class App {
   constructor(canvas) {

@@ -121,8 +121,8 @@ export class ComparePuzzle extends PuzzleBase {
     this.plotFrame(ctx, top.x, top.y, top.w, top.h);
     this.plotFrame(ctx, bot.x, bot.y, bot.w, bot.h);
     // labels sit inside the plots so nothing collides with the header
-    px(ctx, top.x + 2, top.y + 2, 104, 9, withAlpha(C.ink, 0.75));
-    font.draw(ctx, 'TRACE A · REFERENCE', top.x + 5, top.y + 3, { color: C.tealLite });
+    px(ctx, top.x + 2, top.y + 2, 126, 9, withAlpha(C.ink, 0.75));
+    font.draw(ctx, 'TRACE A · L-07 MEMORY', top.x + 5, top.y + 3, { color: C.tealLite });
     px(ctx, bot.x + 2, bot.y + 2, 104, 9, withAlpha(C.ink, 0.75));
     font.draw(ctx, 'TRACE B · CANDIDATE', bot.x + 5, bot.y + 3, { color: C.amber });
     px(ctx, top.x + top.w - 54, top.y + 2, 52, 9, withAlpha(C.ink, 0.75));

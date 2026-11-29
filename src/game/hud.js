@@ -92,7 +92,8 @@ export class Hud {
   drawFooter(ctx, opts = {}) {
     const time = opts.time || 0;
     if (time > 90 && !opts.always) return;
-    const text = '[TAB] JOURNAL   [ESC] PAUSE   [H] HINT';
+    const text = '[TAB] JOURNAL   [ESC] PAUSE   [H] ASK PIP';
+
     const a = opts.always ? 0.9 : Math.max(0, Math.min(0.7, (90 - time) / 20));
     ctx.globalAlpha = a;
     font.draw(ctx, text, 376, 206, { color: C.steelLite, align: 'right' });
