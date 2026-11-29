@@ -1,6 +1,23 @@
 # Changelog
 
+## 3.0.1 — "Open Network"
+
+A visibility and cache pass so the expansion is obvious before the first room.
+
+### Added
+- **LUMEN NETWORK** entry on the title screen opens a read-only network overview
+  built from the current save: eight facilities, sealed/unlocked status, current
+  location, research level/XP/credits, evidence, restored signals, field work and
+  achievement count. With no save it explains how to begin.
+- UI coverage for opening and returning from the title preview.
+- `src/main.js?v=3.0.1` cache-busting entry to reduce stale-module confusion.
+
+### Changed
+- Title tagline now reads **FIND THE SIGNAL. RESTORE THE NETWORK.**
+- Version bumped to 3.0.1; screenshots refreshed. All suites green.
+
 ## 3.0.0 — "The Infinite Frontier"
+
 
 The first living-network expansion: new facilities, travel, repeatable field
 investigations, research progression, remote records and persistent achievements.
@@ -43,7 +60,7 @@ investigations, research progression, remote records and persistent achievements
 - Network-map statistics and scanner prompt no longer overlap.
 - Contract transmission IDs use a stable seeded tag rather than an empty suffix.
 
-All suites green: 36 unit, 26 UI, 19 playthrough, 13 network, static check.
+All suites green: 36 unit, 28 UI, 19 playthrough, 13 network, static check.
 
 
 ## 1.2.0 — "Signal Memory"

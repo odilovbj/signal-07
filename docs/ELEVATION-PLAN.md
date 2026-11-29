@@ -171,7 +171,7 @@ running game.
   surveys, difficulty, one-time rewards, transmissions and stable saved offers.
 - [x] Research XP/levels/credits, scanner upgrade and five persistent achievements.
 - [x] Optional network fields in save v1; legacy saves migrate without loss.
-- [x] Integrated QA: 36/36 unit, 26/26 UI, 19/19 playthrough, 13/13 network,
+- [x] Integrated QA: 36/36 unit, 28/28 UI, 19/19 playthrough, 13/13 network,
   static check.
 
 ## Implementation status — v1.2.0 "Signal Memory"

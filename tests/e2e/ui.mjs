@@ -68,6 +68,17 @@ const gotoMenu = async (label) => {
   return true;
 };
 
+// Network overview from the title.
+await gotoMenu('LUMEN NETWORK');
+await wait(700);
+let previewScene = await page.evaluate(() => window.__SIGNAL07__?.scene?.constructor?.name);
+check('network preview opens from title', previewScene === 'NetworkScene', previewScene);
+await shot('30b-network-preview');
+await page.keyboard.press('Escape');
+await wait(800);
+previewScene = await page.evaluate(() => window.__SIGNAL07__?.scene?.constructor?.name);
+check('network preview returns to title', previewScene === 'TitleScene', previewScene);
+
 // Settings from the title.
 await gotoMenu('SETTINGS');
 await wait(700);

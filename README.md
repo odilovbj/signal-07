@@ -67,7 +67,9 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
   phrase as the investigation progresses.
 - **The Lumen Network:** a NETWORK journal tab with eight facilities, story-gated
   travel, a current-location marker, active-survey marker, sealed-location hints
-  and two new remote decks — **The Biosphere** and **The Observatory**.
+  and two new remote decks — **The Biosphere** and **The Observatory**. A
+  **LUMEN NETWORK** title-screen entry previews the map and saved progress before
+  a run starts.
 - **Repeatable field investigations:** a JOBS board with four investigation
   categories, deterministic targets and difficulty, seeded pulse surveys, and
   research XP/credits awarded exactly once. Accepted work survives refresh.
@@ -102,8 +104,9 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 | ![Field journal](docs/media/journal.png) | ![The core decision](docs/media/ending.png) |
 | ![The First Resonance](docs/media/resonance.png) | ![Unknown transmission](docs/media/transmission.png) |
 | ![Signal memory archive](docs/media/signals.png) | ![Three-tier PIP hint](docs/media/hint.png) |
-| ![Lumen Network](docs/media/network.png) | ![The Biosphere](docs/media/biosphere.png) |
+| ![Lumen Network](docs/media/network.png) | ![Network preview](docs/media/network-preview.png) |
 | ![The Observatory](docs/media/observatory.png) | ![Investigation board](docs/media/jobs.png) |
+| ![The Biosphere](docs/media/biosphere.png) | |
 
 ## Technology
 
@@ -147,7 +150,7 @@ docs/                      design, elevation plan, architecture, QA, changelog, 
 ```bash
 npm test             # 36 unit tests (Node)
 npm run check        # syntax + import + asset checks
-npm run test:e2e     # 26 UI + 19 playthrough + 13 network checks in Chromium
+npm run test:e2e     # 28 UI + 19 playthrough + 13 network checks in Chromium
 
 npm run test:e2e:ui  # UI flows only
 npm run test:e2e:network  # travel, jobs, rewards and persistence

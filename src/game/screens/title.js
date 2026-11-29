@@ -6,6 +6,7 @@ import { font } from '../../art/font.js';
 import { Menu } from '../menu.js';
 import { hasSave, loadSave } from '../../core/save.js';
 import { mulberry32 } from '../../core/rng.js';
+import { NetworkScene } from './network.js';
 
 export class TitleScene {
   constructor(app) {
@@ -78,10 +79,16 @@ export class TitleScene {
           }
         },
       },
+      { label: 'LUMEN NETWORK', action: () => this._network() },
       { label: 'SETTINGS', action: () => this._settings() },
       { label: 'CONTROLS', action: () => this._controls() },
       { label: 'CREDITS', action: () => this._credits() },
     ];
+  }
+
+  _network() {
+    this.app.audio.unlock();
+    this.app.changeScene(() => new NetworkScene(this.app), { type: 'fade', sound: 'terminal' });
   }
 
   _requestNew() {
@@ -422,14 +429,14 @@ export class TitleScene {
       sx += font.measure(ch) + 2;
     }
     // tagline
-    font.draw(ctx, 'FIND THE SIGNAL. RESTORE THE TRUTH.', x + 1, y + 56, { color: withAlpha(C.steelLite, 0.8) });
+    font.draw(ctx, 'FIND THE SIGNAL. RESTORE THE NETWORK.', x + 1, y + 56, { color: withAlpha(C.steelLite, 0.8) });
   }
 
   _drawMenu(ctx, app) {
     const x = 34;
     const y = 112;
     const w = 150;
-    const h = 74;
+    const h = 14 + this.menu.items.length * 12 + 2;
     px(ctx, x - 10, y - 18, w, h, withAlpha(C.ink, 0.72));
     px(ctx, x - 10, y - 18, w, 1, withAlpha(C.teal, 0.4));
     px(ctx, x - 10, y - 18, 2, h, withAlpha(C.amber, 0.5));
