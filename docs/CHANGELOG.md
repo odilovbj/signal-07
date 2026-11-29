@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.3.3 — "Native Capture"
+
+The final presentation-clarity pass.
+
+### Changed
+- Presentation scenes 2–5 now use **full-width game captures** instead of cropped
+  windows. At the game's native 3× pixel density the screenshots are displayed
+  at 1:1, so HUD and game text stay sharp.
+- Headings and captions live in fully opaque letterbox bars above and below the
+  capture, eliminating ghosted HUD text and overlap.
+- Presentation controls remain one clean row.
+- Version/cache key bumped to 3.3.3.
+
+No gameplay or save changes.
+
 ## 3.3.2 — "Readable Transmission"
 
 A presentation-layout pass.
