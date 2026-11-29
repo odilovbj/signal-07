@@ -68,6 +68,37 @@ const gotoMenu = async (label) => {
   return true;
 };
 
+// Transmission Mode from the title.
+await page.keyboard.press('KeyT');
+await wait(900);
+let presentation = await page.evaluate(() => {
+  const s = window.__SIGNAL07__?.scene;
+  return { scene: s?.constructor?.name, index: s?.index ?? -1 };
+});
+check('transmission mode opens', presentation.scene === 'TransmissionScene', presentation.scene);
+await shot('30a-transmission');
+await page.keyboard.press('ArrowRight');
+await wait(250);
+await page.keyboard.press('KeyN');
+await wait(200);
+presentation = await page.evaluate(() => {
+  const s = window.__SIGNAL07__?.scene;
+  return { index: s?.index ?? -1, notes: !!s?.notes };
+});
+check('transmission scenes and presenter notes work', presentation.index === 1 && presentation.notes === true, JSON.stringify(presentation));
+await page.keyboard.press('KeyN');
+for (let i = 0; i < 4; i++) {
+  await page.keyboard.press('ArrowRight');
+  await wait(120);
+}
+presentation = await page.evaluate(() => window.__SIGNAL07__?.scene?.index ?? -1);
+check('all six transmission scenes are reachable', presentation === 5, String(presentation));
+await shot('30a-transmission-final');
+await page.keyboard.press('Escape');
+await wait(800);
+presentation = await page.evaluate(() => window.__SIGNAL07__?.scene?.constructor?.name);
+check('transmission mode returns to title', presentation === 'TitleScene', presentation);
+
 // Network overview from the title.
 await gotoMenu('LUMEN NETWORK');
 await wait(700);

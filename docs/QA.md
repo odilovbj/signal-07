@@ -4,9 +4,9 @@
 
 | Suite | Command | Coverage | Result |
 | --- | --- | --- | --- |
-| Static check | `npm run check` | 45 JS files parsed, local imports resolve, 107 font glyphs validated, 8 room maps/doors/spawns validated | pass |
+| Static check | `npm run check` | 46 JS files parsed, local imports resolve, 107 font glyphs validated, 8 room maps/doors/spawns validated | pass |
 | Unit tests | `npm test` | Save schema/validation/corruption, settings clamps/persistence, mission graph/doors/objectives, signal-memory derivation, network unlocks, deterministic investigations, achievements, all three puzzle algorithms | 36/36 |
-| UI e2e | `npm run test:e2e:ui` | Title, settings, controls, pause, journal, signal-memory tab, three-tier hints, puzzle hint affordance, 16:9 scaling, network title preview, continue, new-game confirmation, corrupt save, audio context, frame pacing | 28/28 |
+| UI e2e | `npm run test:e2e:ui` | Title, settings, controls, pause, journal, signal-memory tab, three-tier hints, puzzle hint affordance, 16:9 scaling, network title preview, continue, new-game confirmation, corrupt save, audio context, frame pacing | 32/32 |
 | Playthrough | `npm run test:e2e:play` | New game → real door traversal → puzzle hint tiers → three puzzles solved → First Resonance transmission → all evidence → signal-memory archive → ending → credits → reload → Continue | 19/19 |
 | Network | `npm run test:e2e:network` | Network travel to both remote decks, remote records, scanner purchase, JOBS acceptance, seeded survey completion, scanner-filter benefit, one-time rewards, transmission recovery, refresh persistence | 13/13 |
 | Smoke | `npm run smoke` | Boot, title, new game, walk airlock → ops → signal lab, screenshots | pass |
@@ -60,6 +60,8 @@ playthrough and network suites in headless Chromium. Screenshots are written to
   survey completion, transmission recovery, achievement toasts.
 - Both new facilities: Biosphere and Observatory movement, collisions, uplinks,
   flavour interactions and E08/E09 records.
+- Transmission Mode: all six scenes reachable, presenter notes, exit to title,
+  button placement and save preservation.
 - Ending: both options reachable; chosen ending persisted with E07; credits and
   return to title.
 - Corrupted save disabled Continue and displayed a warning.

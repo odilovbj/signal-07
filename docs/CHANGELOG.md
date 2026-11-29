@@ -1,6 +1,33 @@
 # Changelog
 
+## 3.2.0 — "Transmission Mode"
+
+The live judge-facing presentation sprint.
+
+### Added
+- **TRANSMISSION MODE** at the bottom of the title screen: a distinctive,
+  clickable terminal button with animated signal bars and the label
+  `3-MINUTE PROJECT PRESENTATION`.
+- **Six-scene in-engine presentation** lasting ~180 seconds:
+  incoming transmission, why science should be experiential, the Lumen Network
+  and PIP, real gameplay captures, replayability, and the final restored signal.
+- Uses actual captures from Station 07, the Biosphere, the Observatory, the pulse
+  survey, PIP hints, the First Resonance, the network map, JOBS and SIGNAL memory.
+- Presenter notes, auto/manual advance, prev/next, restart, mute, fullscreen,
+  scene progress and clean title return.
+- Keyboard controls: `T` start, arrows/Space scenes, `N` notes, `O` auto, `M`
+  mute, `F` fullscreen, `R` restart, `Esc` exit. Mouse controls for
+  prev/next/notes/exit.
+- Presentation never reads or writes the story save.
+
+### Changed
+- Version bumped to 3.2.0; main-module cache key updated.
+- UI suite expanded to 32 checks including all six presentation scenes.
+
+All suites green: 36 unit, 32 UI, 19 playthrough, 13 network, static check.
+
 ## 3.0.1 — "Open Network"
+
 
 A visibility and cache pass so the expansion is obvious before the first room.
 
@@ -60,7 +87,7 @@ investigations, research progression, remote records and persistent achievements
 - Network-map statistics and scanner prompt no longer overlap.
 - Contract transmission IDs use a stable seeded tag rather than an empty suffix.
 
-All suites green: 36 unit, 28 UI, 19 playthrough, 13 network, static check.
+All suites green: 36 unit, 32 UI, 19 playthrough, 13 network, static check.
 
 
 ## 1.2.0 — "Signal Memory"

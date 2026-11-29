@@ -161,7 +161,16 @@ running game.
   Continue still work.
 - No external audio or art assets; no change to the runtime dependency graph.
 
+## Implementation status — v3.2.0 "Transmission Mode"
+
+- [x] Title-screen transmission button with click/keyboard access.
+- [x] Six-scene ~3-minute in-engine presentation using actual game captures.
+- [x] Presenter notes, auto/manual advance, prev/next, restart, mute, fullscreen,
+  progress indicator and clean title return.
+- [x] No story save reads or writes; UI suite expanded to 32 checks.
+
 ## Implementation status — v3.0.0 "The Infinite Frontier"
+
 
 - [x] Two remote explorable decks: Biosphere and Observatory, each with unique
   ambience, lighting, interactions and a new evidence record.
@@ -171,7 +180,8 @@ running game.
   surveys, difficulty, one-time rewards, transmissions and stable saved offers.
 - [x] Research XP/levels/credits, scanner upgrade and five persistent achievements.
 - [x] Optional network fields in save v1; legacy saves migrate without loss.
-- [x] Integrated QA: 36/36 unit, 28/28 UI, 19/19 playthrough, 13/13 network,
+- [x] Integrated QA: 36/36 unit, 32/32 UI, 19/19 playthrough, 13/13 network,
+
   static check.
 
 ## Implementation status — v1.2.0 "Signal Memory"

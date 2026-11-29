@@ -23,7 +23,7 @@
 | Network | `data/network.js`, `data/investigations.js` | facilities, unlocks, research levels, achievements, deterministic field work |
 | Progression | `missions.js`, `game.js` | mission predicates, door locks, objectives, save triggers |
 | Puzzles | `puzzles/base.js`, `pulse.js`, `compare.js`, `rhythm.js` | terminal chrome and three interactive mechanics |
-| Screens | `title.js`, `settings.js`, `info.js`, `journal.js`, `ending.js` | menus, field journal, finale |
+| Screens | `title.js`, `settings.js`, `info.js`, `journal.js`, `network.js`, `transmission.js`, `ending.js` | menus, network preview, presentation, field journal, finale |
 
 ## Game loop and state
 

@@ -6,9 +6,8 @@ damaged biological signals, and discover what "THE SILENCE" really was.
 
 **Find the signal. Restore the truth.**
 
-**v3.0 "The Infinite Frontier" update:** two remote facilities, Lumen Network
-travel, repeatable field investigations, research levels and credits, a scanner
-upgrade, transmission recovery and persistent achievements.
+**v3.2 "Transmission Mode" update:** a three-minute in-engine presentation from
+the title screen, plus the v3.0 Lumen Network expansion.
 
 
 ![SIGNAL 07 title screen](docs/media/title.png)
@@ -95,7 +94,23 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 - **Accessibility**: reduced motion, screen-shake toggle, text speed, high
   contrast UI, interaction highlights and independent volume sliders.
 
-## Screenshots
+## Transmission Mode
+
+At the very bottom of the title screen, **TRANSMISSION MODE — 3-MINUTE PROJECT
+PRESENTATION** opens a six-scene cinematic built from the real game. It is an
+in-engine presentation, not a separate website, and it never reads or writes
+story progress.
+
+- `T` or click the title button to start.
+- `←` / `→` or `Space` to change scenes.
+- `N` presenter notes (hidden by default).
+- `O` auto-advance toggle.
+- `M` mute, `F` fullscreen, `R` restart from scene 1.
+- `Esc` returns to the title screen. Saves are untouched.
+
+The presentation lasts approximately three minutes at the authored durations and
+uses real captures of Station 07, the Biosphere, the Observatory, the signal
+puzzles, the network, the investigation board and the First Resonance.
 
 | | |
 | --- | --- |
@@ -106,7 +121,7 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 | ![Signal memory archive](docs/media/signals.png) | ![Three-tier PIP hint](docs/media/hint.png) |
 | ![Lumen Network](docs/media/network.png) | ![Network preview](docs/media/network-preview.png) |
 | ![The Observatory](docs/media/observatory.png) | ![Investigation board](docs/media/jobs.png) |
-| ![The Biosphere](docs/media/biosphere.png) | |
+| ![The Biosphere](docs/media/biosphere.png) | ![Transmission Mode](docs/media/transmission-mode.png) |
 
 ## Technology
 
@@ -150,7 +165,7 @@ docs/                      design, elevation plan, architecture, QA, changelog, 
 ```bash
 npm test             # 36 unit tests (Node)
 npm run check        # syntax + import + asset checks
-npm run test:e2e     # 28 UI + 19 playthrough + 13 network checks in Chromium
+npm run test:e2e     # 32 UI + 19 playthrough + 13 network checks in Chromium
 
 npm run test:e2e:ui  # UI flows only
 npm run test:e2e:network  # travel, jobs, rewards and persistence

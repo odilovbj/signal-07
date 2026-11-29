@@ -12,7 +12,8 @@ import { TitleScene } from './game/screens/title.js';
 
 const W = 384;
 const H = 216;
-const VERSION = '3.0.1';
+const VERSION = '3.2.0';
+
 
 
 
