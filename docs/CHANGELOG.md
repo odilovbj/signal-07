@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.3.2 — "Readable Transmission"
+
+A presentation-layout pass.
+
+### Changed
+- Presentation scenes 2–5 now use bright, framed gameplay windows beside a
+  dedicated text column instead of dimmed full-screen captures. The actual game
+  UI is visible without the text fighting it.
+- Long headings and labels shortened so they fit their columns without clipping.
+- Presentation footer reduced to one clean row: progress, AUTO/AUDIO, NOTES,
+  PREV, NEXT, EXIT. No competing help line.
+- Title save record moved to the open top-left strip, clear of the logo,
+  tagline, menu, station art and bottom buttons.
+- Version/cache key bumped to 3.3.2.
+
+No gameplay or save changes.
+
 ## 3.3.1 — "Clear Readout"
 
 A layout-only polish pass before judging.

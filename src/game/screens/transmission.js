@@ -231,9 +231,9 @@ export class TransmissionScene {
     if (this.demo) {
       this.demo.draw(ctx);
       this.demo.drawHint?.(ctx);
-      px(ctx, 0, 0, 384, 12, withAlpha(C.ink, 0.86));
-      font.draw(ctx, 'LIVE PLAYABLE DEMO · ACTUAL GAME MECHANIC', 12, 2, { color: C.cyanBright });
-      font.draw(ctx, 'ESC · EXIT DEMO', 372, 2, { color: C.amberLite, align: 'right' });
+      px(ctx, 0, 0, 384, 9, withAlpha(C.ink, 0.86));
+      font.draw(ctx, 'LIVE PLAYABLE DEMO · ACTUAL GAME MECHANIC', 12, 1, { color: C.cyanBright });
+      font.draw(ctx, 'ESC · EXIT DEMO', 372, 1, { color: C.amberLite, align: 'right' });
       return;
     }
     const scene = SCENES[this.index];
@@ -292,22 +292,18 @@ export class TransmissionScene {
     font.draw(ctx, 'TRANSMISSION MODE', 16, 6, { color: C.cyan });
     font.draw(ctx, `SCENE 0${this.index + 1} / 06`, 368, 6, { color: C.steelLite, align: 'right' });
 
-    px(ctx, 0, 190, 384, 26, withAlpha(C.ink, 0.9));
-    hline(ctx, 0, 190, 384, withAlpha(C.teal, 0.28));
+    px(ctx, 0, 194, 384, 22, withAlpha(C.ink, 0.92));
+    hline(ctx, 0, 194, 384, withAlpha(C.teal, 0.28));
     for (let i = 0; i < SCENES.length; i++) {
       const active = i === this.index;
-      px(ctx, 16 + i * 14, 196, 10, 2, active ? C.cyanBright : withAlpha(C.slate, 0.7));
+      px(ctx, 16 + i * 14, 202, 10, 2, active ? C.cyanBright : withAlpha(C.slate, 0.7));
     }
-    font.draw(ctx, this.auto ? 'AUTO' : 'MANUAL', 96, 193, { color: this.auto ? C.tealLite : C.slate2 });
-    font.draw(ctx, this.muted ? 'MUTED' : 'AUDIO', 136, 193, { color: this.muted ? C.rose : C.slate2 });
-    font.draw(ctx, 'NOTES', 190, 193, { color: this.notes ? C.amberLite : C.steelLite, align: 'center' });
-    font.draw(ctx, 'PREV', 239, 193, { color: this.index > 0 ? C.mist : C.slate2, align: 'center' });
-    font.draw(ctx, 'NEXT', 288, 193, { color: C.mist, align: 'center' });
-    font.draw(ctx, 'EXIT', 344, 193, { color: C.amberLite, align: 'center' });
-    font.draw(ctx, '←→ SCENES   R RESTART   F FULLSCREEN   ESC EXIT', 192, 205, {
-      color: C.slate2,
-      align: 'center',
-    });
+    font.draw(ctx, this.auto ? 'AUTO' : 'MANUAL', 96, 199, { color: this.auto ? C.tealLite : C.slate2 });
+    font.draw(ctx, this.muted ? 'MUTED' : 'AUDIO', 136, 199, { color: this.muted ? C.rose : C.slate2 });
+    font.draw(ctx, 'NOTES', 190, 199, { color: this.notes ? C.amberLite : C.steelLite, align: 'center' });
+    font.draw(ctx, 'PREV', 239, 199, { color: this.index > 0 ? C.mist : C.slate2, align: 'center' });
+    font.draw(ctx, 'NEXT', 288, 199, { color: C.mist, align: 'center' });
+    font.draw(ctx, 'EXIT', 344, 199, { color: C.amberLite, align: 'center' });
   }
 
   _drawIncoming(ctx) {
@@ -341,135 +337,105 @@ export class TransmissionScene {
     if (t < 2) px(ctx, 0, 0, 384, 216, withAlpha(C.white, 0.08 * (1 - t / 2)));
   }
 
+  _drawFeatureWindow(ctx, key, x, y, w, h) {
+    px(ctx, x - 2, y - 2, w + 4, h + 4, C.ink);
+    px(ctx, x - 1, y - 1, w + 2, h + 2, withAlpha(C.slate, 0.8));
+    const img = this.images[key];
+    if (img?.complete && img.naturalWidth) {
+      ctx.drawImage(img, x, y, w, h);
+    } else {
+      px(ctx, x, y, w, h, withAlpha(C.deep, 0.9));
+      font.draw(ctx, 'CAPTURE UNAVAILABLE', x + w / 2, y + h / 2, { color: C.slate2, align: 'center' });
+    }
+    px(ctx, x, y, w, 1, withAlpha(C.cyan, 0.7));
+    px(ctx, x, y, 2, h, withAlpha(C.cyan, 0.55));
+  }
+
   _drawWhy(ctx) {
-    this._drawImage(ctx, 'pulse', 0.32);
-    px(ctx, 0, 20, 384, 176, withAlpha(C.ink, 0.56));
-    px(ctx, 12, 26, 228, 146, withAlpha(C.ink, 0.94));
-    const g = ctx.createLinearGradient(0, 0, 230, 0);
-    g.addColorStop(0, withAlpha(C.ink, 0.96));
-    g.addColorStop(1, withAlpha(C.ink, 0.15));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 20, 240, 176);
-    font.draw(ctx, 'SCIENCE SHOULD BE', 22, 40, { color: C.cyan, scale: 2 });
-    font.draw(ctx, 'SOMETHING WE', 22, 58, { color: C.cyan, scale: 2 });
-    font.draw(ctx, 'EXPERIENCE.', 22, 76, { color: C.amber, scale: 2 });
+    px(ctx, 12, 26, 142, 160, withAlpha(C.ink, 0.94));
+    font.draw(ctx, 'SCIENCE', 20, 38, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'SHOULD BE', 20, 56, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'SOMETHING', 20, 74, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'EXPERIENCE.', 20, 92, { color: C.amber, scale: 2 });
     font.drawWrapped(
       ctx,
-      'Biological signals, neural rhythms and signal processing are abstract on a static page. Here, they become something you can touch, hear and restore.',
-      22,
-      102,
-      190,
-      { color: C.mist, lineHeight: 10, maxLines: 5 }
+      'Biological signals and neural rhythms become something you can touch, hear and restore.',
+      20,
+      118,
+      126,
+      { color: C.mist, lineHeight: 9, maxLines: 5 }
     );
-    this._panel(ctx, 248, 44, 112, 82, C.teal);
-    font.draw(ctx, 'STATIC DATA', 258, 52, { color: C.slate2 });
-    font.draw(ctx, '↓', 304, 66, { color: C.amber, align: 'center' });
-    font.draw(ctx, 'LIVE SIGNAL', 258, 82, { color: C.cyanBright });
-    for (let i = 0; i < 92; i++) {
-      const v = Math.sin(i * 0.28 + this.sceneT * 4) * 12 + Math.sin(i * 0.11 - this.sceneT) * 4;
-      px(ctx, 258 + i, 108 - Math.round(v * 0.55), 1, 1, withAlpha(i % 3 === 0 ? C.cyanBright : C.cyan, 0.8));
-    }
-    font.draw(ctx, 'GAME VISUAL · L-07', 304, 136, { color: C.slate2, align: 'center' });
+    font.draw(ctx, 'STATIC → INTERACTIVE', 20, 172, { color: C.tealLite, maxWidth: 130 });
+    this._drawFeatureWindow(ctx, 'pulse', 166, 44, 202, 114);
+    font.draw(ctx, 'ACTUAL GAME · L-07 TRACE', 166, 166, { color: C.amberLite });
   }
 
   _drawWorld(ctx) {
     const reel = ['ops', 'biosphere', 'observatory'];
     const frame = reel[Math.floor(this.sceneT / 5) % reel.length];
-    this._drawImage(ctx, frame, 0.68);
-    px(ctx, 0, 20, 384, 176, withAlpha(C.ink, 0.48));
-    px(ctx, 12, 26, 240, 154, withAlpha(C.ink, 0.94));
-    px(ctx, 0, 150, 384, 46, withAlpha(C.ink, 0.86));
-    const g = ctx.createLinearGradient(0, 20, 230, 20);
-    g.addColorStop(0, withAlpha(C.ink, 0.97));
-    g.addColorStop(1, withAlpha(C.ink, 0.12));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 20, 244, 176);
-    font.draw(ctx, 'A MYSTERY WAITING', 22, 38, { color: C.cyan, scale: 2 });
-    font.draw(ctx, 'TO BE DISCOVERED.', 22, 56, { color: C.amber, scale: 2 });
+    px(ctx, 12, 26, 140, 160, withAlpha(C.ink, 0.94));
+    font.draw(ctx, 'A MYSTERY', 20, 38, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'WAITING', 20, 56, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'TO BE', 20, 74, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'DISCOVERED.', 20, 92, { color: C.amber, scale: 2 });
     font.drawWrapped(
       ctx,
-      'A 2D pixel-art science-fiction mystery across the abandoned Lumen Network. Explore, restore signals, recover records and uncover what silenced the stations.',
-      22,
-      80,
-      196,
-      { color: C.mist, lineHeight: 10, maxLines: 5 }
+      'A 2D science-fiction mystery across the abandoned network.',
+      20,
+      116,
+      126,
+      { color: C.mist, lineHeight: 9, maxLines: 4 }
     );
-    this.pip.drawPortrait(ctx, 48, 154, 2);
-    font.draw(ctx, 'PIP', 70, 144, { color: C.cyanBright });
-    font.drawWrapped(ctx, 'AI-inspired research companion. Curious, literal, quietly frightened of the dark.', 70, 154, 150, {
-      color: C.steelLite,
-      lineHeight: 9,
-      maxLines: 3,
-    });
+    this.pip.drawPortrait(ctx, 30, 160, 1);
+    font.draw(ctx, 'PIP · CURIOUS', 46, 154, { color: C.cyanBright });
+    font.draw(ctx, 'IN-GAME COMPANION', 46, 166, { color: C.slate2 });
+    this._drawFeatureWindow(ctx, frame, 158, 42, 212, 120);
     const labels = { ops: 'STATION 07', biosphere: 'THE BIOSPHERE', observatory: 'THE OBSERVATORY' };
-    font.draw(ctx, labels[frame], 360, 184, { color: C.amberLite, align: 'right' });
-    font.draw(ctx, 'REAL IN-GAME LOCATION', 360, 174, { color: C.slate2, align: 'right' });
+    font.draw(ctx, labels[frame], 156, 166, { color: C.amberLite });
   }
 
   _drawGameplay(ctx) {
     const reel = [
-      { key: 'pulse', label: 'SIGNAL SURVEY · SWEEP · FILTER · LOCK', sub: 'A real instrument, not a quiz.' },
-      { key: 'hint', label: 'PIP GUIDANCE · OBSERVATION → DIRECTION → REASONING', sub: 'Optional, in-character guidance.' },
-      { key: 'resonance', label: 'THE FIRST RESONANCE · THE STATION ANSWERS', sub: 'The world answers back.' },
+      { key: 'pulse', label: 'SIGNAL SURVEY', sub: 'SWEEP · FILTER · LOCK' },
+      { key: 'hint', label: 'PIP GUIDANCE', sub: 'OBSERVATION → DIRECTION' },
+      { key: 'resonance', label: 'FIRST RESONANCE', sub: 'THE STATION ANSWERS' },
     ];
     const frame = reel[Math.floor(this.sceneT / 18) % reel.length];
-    this._drawImage(ctx, frame.key, 0.68);
-    px(ctx, 0, 20, 384, 176, withAlpha(C.ink, 0.46));
-    px(ctx, 12, 26, 236, 128, withAlpha(C.ink, 0.94));
-    px(ctx, 0, 150, 384, 46, withAlpha(C.ink, 0.94));
-    const g = ctx.createLinearGradient(0, 20, 240, 20);
-    g.addColorStop(0, withAlpha(C.ink, 0.94));
-    g.addColorStop(1, withAlpha(C.ink, 0.06));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 20, 250, 176);
-    font.draw(ctx, 'EXPLORE.', 20, 34, { color: C.cyan, scale: 2 });
-    font.draw(ctx, 'INVESTIGATE.', 20, 52, { color: C.cyanBright, scale: 2 });
-    font.draw(ctx, 'DISCOVER.', 20, 70, { color: C.amber, scale: 2 });
-    font.drawWrapped(ctx, 'Every signal is an interaction. Every restoration is a consequence.', 20, 94, 196, {
+    px(ctx, 12, 26, 128, 160, withAlpha(C.ink, 0.94));
+    font.draw(ctx, 'EXPLORE.', 20, 36, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'OBSERVE.', 20, 54, { color: C.cyanBright, scale: 2 });
+    font.draw(ctx, 'DISCOVER.', 20, 72, { color: C.amber, scale: 2 });
+    font.drawWrapped(ctx, 'Every signal is an interaction. Every restoration is a consequence.', 20, 94, 112, {
       color: C.mist,
-      lineHeight: 10,
-      maxLines: 3,
+      lineHeight: 9,
+      maxLines: 4,
     });
-    this._panel(ctx, 20, 156, 214, 28, C.teal);
-    font.draw(ctx, frame.label, 28, 162, { color: C.cyanBright, maxWidth: 198 });
-    font.draw(ctx, frame.sub, 28, 174, { color: C.steelLite, maxWidth: 198 });
     const promptPulse = 0.55 + 0.45 * Math.sin(this.sceneT * 4);
-    px(ctx, 20, 134, 196, 16, withAlpha(C.ink, 0.86));
-    px(ctx, 20, 134, 2, 16, withAlpha(C.amber, promptPulse));
-    font.draw(ctx, 'E · PLAY LIVE SIGNAL DEMO', 27, 138, { color: C.amberLite });
-    font.draw(ctx, 'ACTUAL GAME CAPTURE', 360, 184, { color: C.amberLite, align: 'right' });
-    font.draw(ctx, 'NO SIMULATED FOOTAGE', 360, 174, { color: C.slate2, align: 'right' });
+    px(ctx, 20, 148, 112, 18, withAlpha(C.navy2, 0.96));
+    px(ctx, 20, 148, 2, 18, withAlpha(C.amber, promptPulse));
+    font.draw(ctx, 'E · PLAY LIVE', 26, 151, { color: C.amberLite });
+    font.draw(ctx, 'SIGNAL DEMO', 26, 159, { color: C.steelLite });
+    this._drawFeatureWindow(ctx, frame.key, 148, 38, 224, 126);
+    font.draw(ctx, `${frame.label} · ${frame.sub}`, 148, 168, { color: C.cyanBright });
   }
 
   _drawMore(ctx) {
     const reel = ['network', 'jobs', 'signals'];
     const frame = reel[Math.floor(this.sceneT / 9) % reel.length];
-    this._drawImage(ctx, frame, 0.6);
-    px(ctx, 0, 20, 384, 176, withAlpha(C.ink, 0.52));
-    px(ctx, 12, 26, 254, 148, withAlpha(C.ink, 0.94));
-    px(ctx, 0, 150, 384, 46, withAlpha(C.ink, 0.86));
-    const g = ctx.createLinearGradient(0, 20, 250, 20);
-    g.addColorStop(0, withAlpha(C.ink, 0.97));
-    g.addColorStop(1, withAlpha(C.ink, 0.1));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 20, 260, 176);
+    px(ctx, 12, 26, 140, 160, withAlpha(C.ink, 0.94));
     font.draw(ctx, 'MORE THAN A', 20, 36, { color: C.cyan, scale: 2 });
-    font.draw(ctx, 'SINGLE MYSTERY.', 20, 54, { color: C.amber, scale: 2 });
-    const rows = [
-      '8 FACILITIES · NETWORK TRAVEL',
-      'REPEATABLE FIELD INVESTIGATIONS',
-      'RESEARCH LEVELS · CREDITS · SCANNER',
-      'SIGNAL MEMORY · TRANSMISSIONS',
-      '5 ACHIEVEMENTS · HIDDEN RECORDS',
-    ];
+    font.draw(ctx, 'SINGLE', 20, 54, { color: C.cyan, scale: 2 });
+    font.draw(ctx, 'MYSTERY.', 20, 72, { color: C.amber, scale: 2 });
+    const rows = ['8 FACILITIES', 'NETWORK TRAVEL', 'REPEATABLE JOBS', 'RESEARCH + SCANNER', 'SIGNAL MEMORY'];
     rows.forEach((row, i) => {
-      const y = 82 + i * 14;
-      px(ctx, 22, y + 1, 4, 4, C.teal);
-      font.draw(ctx, row, 32, y, { color: i < 3 ? C.bone : C.mist });
+      const y = 96 + i * 12;
+      px(ctx, 20, y + 1, 4, 4, C.teal);
+      font.draw(ctx, row, 28, y, { color: i < 3 ? C.bone : C.mist });
     });
-    font.draw(ctx, 'THE WORLD CONTINUES AFTER THE CAMPAIGN', 20, 172, { color: C.cyanBright });
+    font.draw(ctx, 'TX · ACHIEVEMENTS', 20, 166, { color: C.amberLite });
+    this._drawFeatureWindow(ctx, frame, 158, 40, 212, 120);
     const labels = { network: 'NETWORK MAP', jobs: 'INVESTIGATION BOARD', signals: 'SIGNAL MEMORY' };
-    font.draw(ctx, labels[frame], 360, 184, { color: C.amberLite, align: 'right' });
+    font.draw(ctx, labels[frame], 158, 166, { color: C.cyanBright });
   }
 
   _drawFinal(ctx) {
