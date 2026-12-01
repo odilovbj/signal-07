@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.1.0 — "Chain Protocol"
+
+The voice and challenge-flow pass.
+
+### Fixed
+- **PIP now actually speaks.** Page entry never called the voice, so only typing
+  blips played. Every PIP page is spoken, the audio context is unlocked first,
+  and a 500 ms watchdog swaps to the synthesized formant voice if a platform
+  utterance never starts. `TEST PIP VOICE` in settings speaks a sample line.
+
+### Changed
+- **Mission variety:** every deck cycles pulse, phase comparison and rhythm, and
+  every mission carries its own parameters. Locks climb 3 → 5 with tighter
+  tolerance; comparison goes 2 → 3 bands with the clean band shuffled and the
+  required coincidence rising 86% → 95%; loops grow 8 → 12 steps and 3 → 5
+  beats with fewer surviving beats.
+- **Hub flow:** the archive opens focused on the next mission (`E · START NEXT`)
+  and the title and pause entries work even without a save.
+- **Automatic chain:** finishing a run queues the next mission, and clearing a
+  deck launches mission 1 of the next deck. `Esc` stops the chain.
+- Mission rows now show their setup (`PULSE 5`, `PHASE 3B`, `LOOP 12S`) and the
+  detail pane shows the full brief; the header carries a campaign progress bar.
+
 ## 4.0.0 — "SUDO Protocol"
 
 The economy and voice pass.

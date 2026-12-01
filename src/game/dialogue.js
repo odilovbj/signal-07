@@ -26,9 +26,6 @@ export class Dialogue {
     this.portrait = 'pip';
     this.choices = null;
     this.voiceStep = 0;
-    if (this.voice && isPipSpeaker(this.speaker)) {
-      this.voice.speak(page.text || '', this.mood);
-    }
   }
 
   start(pages, opts = {}) {
@@ -64,6 +61,7 @@ export class Dialogue {
     this.speaker = page.speaker || this.speaker;
     this.portrait = page.portrait || this.portrait;
     this.voiceStep = 0;
+    if (isPipSpeaker(this.speaker)) this.voice?.speak(page.text || '', this.mood);
   }
 
   close() {

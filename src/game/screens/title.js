@@ -79,16 +79,8 @@ export class TitleScene {
           }
         },
       },
-      {
-        label: 'CHALLENGE ARCHIVE',
-        disabled: !this.saveExists,
-        action: () => this._terminal('challenges'),
-      },
-      {
-        label: 'REQUISITIONS',
-        disabled: !this.saveExists,
-        action: () => this._terminal('shop'),
-      },
+      { label: 'CHALLENGE ARCHIVE', action: () => this._terminal('challenges') },
+      { label: 'REQUISITIONS', action: () => this._terminal('shop') },
       { label: 'LUMEN NETWORK', action: () => this._network() },
       { label: 'SETTINGS', action: () => this._settings() },
       { label: 'CONTROLS', action: () => this._controls() },
@@ -104,14 +96,8 @@ export class TitleScene {
       this.app.audio.sfx('deny');
       return;
     }
-    if (!save) {
-      this.notice = 'START AN INVESTIGATION FIRST';
-      this.noticeT = 4;
-      this.app.audio.sfx('deny');
-      return;
-    }
     this.app.audio.unlock();
-    this.app.startGame(save, { fresh: false, open: kind });
+    this.app.startGame(save, { fresh: !save, open: kind });
   }
 
   _network() {

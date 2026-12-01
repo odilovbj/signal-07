@@ -77,11 +77,13 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 - **Repeatable field investigations:** a JOBS board with four investigation
   categories, deterministic targets and difficulty, seeded pulse surveys, and
   research XP/credits awarded exactly once. Accepted work survives refresh.
-- **The thirty-challenge archive:** a Challenge Hub terminal on Deck 2 opens
-  thirty simulation decks (five or six missions each, 160 runs total). Missions
-  unlock in order, pay SUDO for base value plus a speed, accuracy, star and
-  first-clear bonus, and occasionally drop gems. Clearing a deck pays a
-  completion bonus, guarantees gems and unlocks the next deck.
+- **The thirty-challenge archive:** a Challenge Hub terminal on Deck 2 — or
+  CHALLENGE ARCHIVE on the title and pause menus — opens thirty simulation decks
+  (five or six missions each, 160 runs total). Every deck mixes all three puzzle
+  kinds, and every mission carries its own parameters, so the archive ramps from
+  three locks and two bands to five locks, three bands and twelve-step loops.
+  The hub opens focused on your next mission, and clearing a run chains straight
+  into the next one, crossing into the next deck automatically.
 - **Random gem pickups:** gems spawn in the decks over time as small violet
   crystals with a light halo. Walk over one to collect it; rare gems are worth
   three. The Gem Resonator upgrade doubles spawn frequency.
@@ -116,10 +118,19 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 On Deck 2, the **CHALLENGE HUB** terminal (and the **REQUISITIONS** terminal
 beside it) run the post-story economy:
 
-- **30 challenges**, grouped PLEDGE → PROTOCOL → DECK ONE → DECK TWO → FINAL
-  FRONTIER. Every deck holds 5 missions; the six-mission final decks are longer.
-- Missions unlock in order. `E` launches the selected simulation in a live
-  puzzle terminal, not a menu mock-up.
+- **30 challenges**, grouped PROTOCOL → DECK ONE → DECK TWO → DEEP ARCHIVE →
+  CORE → FINAL FRONTIER. Every deck holds 5 missions; the six-mission final
+  decks are longer.
+- Every deck cycles through **all three terminal puzzles**, and each mission has
+  its own setup: pulse locks climb 3 → 5 with tighter gap tolerance, phase
+  comparison goes from two bands to three with the clean band shuffled and the
+  required coincidence rising 86% → 95%, and rhythm loops grow 8 → 12 steps and
+  3 → 5 beats with fewer surviving beats.
+- Missions unlock in order. The hub opens on the next mission with `E · START
+  NEXT`, and `E` launches the real puzzle terminal, not a menu mock-up.
+- **Automatic campaign chain:** finishing a mission queues the next run, and
+  finishing a deck launches mission 1 of the next deck without a trip back to
+  the hub. `Esc` inside a puzzle stops the chain.
 - **SUDO payout** = base value + speed bonus (decays over the run) + accuracy
   bonus (3-star run) + star bonus + first-clear bonus. Deck completion adds a
   large bonus. The SUDO Amplifier upgrade adds 25%.
@@ -133,10 +144,10 @@ beside it) run the post-story economy:
 | ![Operations hub](docs/media/ops.png) | ![Pulse puzzle](docs/media/pulse.png) |
 | ![Phase comparison](docs/media/compare.png) | ![Rhythm reconstruction](docs/media/rhythm.png) |
 | ![Field journal](docs/media/journal.png) | ![The core decision](docs/media/ending.png) |
-| ![The First Resonance](docs/media/resonance.png) | ![Unknown transmission](docs/media/transmission.png) |
-| ![Signal memory archive](docs/media/signals.png) | ![Three-tier PIP hint](docs/media/hint.png) |
-| ![Lumen Network](docs/media/network.png) | ![Network preview](docs/media/network-preview.png) |
-| ![The Observatory](docs/media/observatory.png) | ![Investigation board](docs/media/jobs.png) |
+| ![The First Resonance](docs/media/resonance.png) | ![Signal memory archive](docs/media/signals.png) |
+| ![Three-tier PIP hint](docs/media/hint.png) | ![Lumen Network](docs/media/network.png) |
+| ![Network preview](docs/media/network-preview.png) | ![The Observatory](docs/media/observatory.png) |
+| ![Investigation board](docs/media/jobs.png) | |
 
 ## Technology
 

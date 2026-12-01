@@ -1,73 +1,188 @@
-// Challenge System — 30 challenges, each with 5+ puzzle missions.
-// Completing missions awards SUDO points (scaled by time, accuracy and
-// progress) and occasionally gems. Progress persists in save.challengeProgress.
+// Challenge System — 30 decks, each with 5 or 6 puzzle missions.
+// Every deck mixes the three terminal puzzles and every mission carries its own
+// parameters, so difficulty climbs from deck 01 to deck 30 instead of repeating
+// one setup. Progress persists in save.challengeProgress.
+import { mulberry32 } from '../core/rng.js';
 
-const PUZZLE_KINDS = ['pulse', 'compare', 'rhythm'];
+const KINDS = ['pulse', 'compare', 'rhythm'];
 
-const challengeDescriptors = [
-  { id: 'c1',  title: 'FIRST CONTACT',         act: 'PROTOCOL', kind: 'pulse',   difficulty: 1, baseSudo: 25,  gemChance: 0.08 },
-  { id: 'c2',  title: 'SIGNAL DRIFT',          act: 'PROTOCOL', kind: 'pulse',   difficulty: 1, baseSudo: 30,  gemChance: 0.08 },
-  { id: 'c3',  title: 'ECHO RECOVERY',         act: 'PROTOCOL', kind: 'pulse',   difficulty: 1, baseSudo: 35,  gemChance: 0.10 },
-  { id: 'c4',  title: 'CARRIER LOCK',          act: 'PROTOCOL', kind: 'compare', difficulty: 1, baseSudo: 30,  gemChance: 0.08 },
-  { id: 'c5',  title: 'PHASE ALIGNMENT',       act: 'PROTOCOL', kind: 'compare', difficulty: 1, baseSudo: 35,  gemChance: 0.10 },
-  { id: 'c6',  title: 'RHYTHM FRAGMENT',       act: 'PROTOCOL', kind: 'rhythm',  difficulty: 1, baseSudo: 35,  gemChance: 0.10 },
-  { id: 'c7',  title: 'SILENCE BREAKER',       act: 'DECK ONE', kind: 'rhythm',  difficulty: 2, baseSudo: 45,  gemChance: 0.12 },
-  { id: 'c8',  title: 'DOUBLE PULSE',          act: 'DECK ONE', kind: 'pulse',   difficulty: 2, baseSudo: 50,  gemChance: 0.12 },
-  { id: 'c9',  title: 'CARRIER GHOST',         act: 'DECK ONE', kind: 'compare', difficulty: 2, baseSudo: 50,  gemChance: 0.12 },
-  { id: 'c10', title: 'BURST SEQUENCE',        act: 'DECK ONE', kind: 'pulse',   difficulty: 2, baseSudo: 55,  gemChance: 0.14 },
-  { id: 'c11', title: 'DEEP ARCHIVE',          act: 'DECK ONE', kind: 'rhythm',  difficulty: 2, baseSudo: 55,  gemChance: 0.14 },
-  { id: 'c12', title: 'CULTURE ECHO',          act: 'DECK ONE', kind: 'compare', difficulty: 2, baseSudo: 60,  gemChance: 0.14 },
-  { id: 'c13', title: 'QUANTUM DRIFT',         act: 'DECK TWO', kind: 'pulse',   difficulty: 3, baseSudo: 75,  gemChance: 0.16 },
-  { id: 'c14', title: 'VOID SIGNAL',           act: 'DECK TWO', kind: 'rhythm',  difficulty: 3, baseSudo: 80,  gemChance: 0.16 },
-  { id: 'c15', title: 'NEXUS PULSE',           act: 'DECK TWO', kind: 'compare', difficulty: 3, baseSudo: 80,  gemChance: 0.16 },
-  { id: 'c16', title: 'PRISM REFRACT',         act: 'DECK TWO', kind: 'pulse',   difficulty: 3, baseSudo: 85,  gemChance: 0.18 },
-  { id: 'c17', title: 'TEMPORAL ANCHOR',       act: 'DECK TWO', kind: 'rhythm',  difficulty: 3, baseSudo: 85,  gemChance: 0.18 },
-  { id: 'c18', title: 'ECHO CHAMBER',          act: 'DECK TWO', kind: 'compare', difficulty: 3, baseSudo: 90,  gemChance: 0.18 },
-  { id: 'c19', title: 'SIGNAL GRAVEYARD',      act: 'DECK TWO', kind: 'pulse',   difficulty: 3, baseSudo: 90,  gemChance: 0.18 },
-  { id: 'c20', title: 'LUMEN HEART',           act: 'DECK TWO', kind: 'rhythm',  difficulty: 3, baseSudo: 100, gemChance: 0.20 },
-  { id: 'c21', title: 'BLACK BURST',           act: 'FINAL FRONTIER', kind: 'pulse',   difficulty: 4, baseSudo: 120, gemChance: 0.25 },
-  { id: 'c22', title: 'CRYSTAL CARRIER',       act: 'FINAL FRONTIER', kind: 'compare', difficulty: 4, baseSudo: 125, gemChance: 0.25 },
-  { id: 'c23', title: 'NODE COLLAPSE',         act: 'FINAL FRONTIER', kind: 'rhythm',  difficulty: 4, baseSudo: 125, gemChance: 0.25 },
-  { id: 'c24', title: 'FREQUENCY LOCK',        act: 'FINAL FRONTIER', kind: 'pulse',   difficulty: 4, baseSudo: 130, gemChance: 0.28 },
-  { id: 'c25', title: 'PHASE SHIFT',           act: 'FINAL FRONTIER', kind: 'compare', difficulty: 4, baseSudo: 130, gemChance: 0.28 },
-  { id: 'c26', title: 'HEARTBEAT LOOP',        act: 'FINAL FRONTIER', kind: 'rhythm',  difficulty: 4, baseSudo: 135, gemChance: 0.28 },
-  { id: 'c27', title: 'SINGULARITY PULSE',     act: 'FINAL FRONTIER', kind: 'pulse',   difficulty: 4, baseSudo: 140, gemChance: 0.30 },
-  { id: 'c28', title: 'RESONANCE CASCADE',     act: 'FINAL FRONTIER', kind: 'compare', difficulty: 4, baseSudo: 145, gemChance: 0.30 },
-  { id: 'c29', title: 'LUMEN SYNTHESIS',       act: 'FINAL FRONTIER', kind: 'rhythm',  difficulty: 4, baseSudo: 150, gemChance: 0.30 },
-  { id: 'c30', title: 'OMEGA TRANSMISSION',    act: 'FINAL FRONTIER', kind: 'rhythm',  difficulty: 4, baseSudo: 200, gemChance: 0.40 },
+const TITLES = [
+  'FIRST CONTACT', 'SIGNAL DRIFT', 'ECHO RECOVERY', 'CARRIER LOCK', 'PHASE ALIGNMENT',
+  'RHYTHM FRAGMENT', 'SILENCE BREAKER', 'DOUBLE PULSE', 'CARRIER GHOST', 'BURST SEQUENCE',
+  'DEEP ARCHIVE', 'CULTURE ECHO', 'QUANTUM DRIFT', 'VOID SIGNAL', 'NEXUS PULSE',
+  'PRISM REFRACT', 'TEMPORAL ANCHOR', 'ECHO CHAMBER', 'SIGNAL GRAVEYARD', 'LUMEN HEART',
+  'BLACK BURST', 'CRYSTAL CARRIER', 'NODE COLLAPSE', 'FREQUENCY LOCK', 'PHASE SHIFT',
+  'HEARTBEAT LOOP', 'SINGULARITY PULSE', 'RESONANCE CASCADE', 'LUMEN SYNTHESIS', 'OMEGA TRANSMISSION',
 ];
 
-function buildChallengeMissions(desc) {
-  const missions = [];
-  const missionCount = desc.difficulty >= 4 ? 6 : 5;
-  for (let i = 1; i <= missionCount; i++) {
-    missions.push({
-      id: `${desc.id}_m${i}`,
-      challengeId: desc.id,
-      missionNum: i,
-      title: `${desc.title} · M${i}`,
-      kind: desc.kind,
-      difficulty: desc.difficulty,
-      baseSudo: desc.baseSudo + (i - 1) * 10,
-      gemChance: desc.gemChance + (i - 1) * 0.02,
-      period: 36 + (desc.difficulty - 1) * 4 + (i - 1) * 2,
-      bursts: 3 + Math.min(desc.difficulty - 1, 2),
-      targetLocks: 3,
-      first: 24 + (desc.difficulty - 1) * 3,
-      help: '[←→] SWEEP   [SPACE] FILTER   [E] LOCK   [R] CLEAR',
-    });
+const MISSION_NAMES = {
+  pulse: ['FIRST PULSE', 'ECHO BURST', 'CARRIER SPIKE', 'DEEP PULSE', 'SIGNAL BLOOM', 'PHASE LOCK'],
+  compare: ['MIRROR TRACE', 'GHOST COPY', 'PHASE MATCH', 'TWIN CARRIER', 'COINCIDENCE', 'SIGNAL TWIN'],
+  rhythm: ['BROKEN LOOP', 'MISSING BEAT', 'REPAIR CYCLE', 'TEMPO LOCK', 'RHYTHM GHOST', 'CLOSED LOOP'],
+};
+
+const KIND_HELP = {
+  pulse: '[←→] SWEEP   [SPACE] FILTER   [E] LOCK   [R] CLEAR',
+  compare: '[←→] SHIFT B   [SPACE] BAND   [E] COMMIT',
+  rhythm: '[←→] STEP   [SPACE] TOGGLE   [P] PLAY   [E] COMMIT',
+};
+
+const ACTS = [
+  [0, 'PROTOCOL'],
+  [6, 'DECK ONE'],
+  [12, 'DECK TWO'],
+  [18, 'DEEP ARCHIVE'],
+  [24, 'CORE'],
+  [27, 'FINAL FRONTIER'],
+];
+
+function actFor(index) {
+  let act = 'PROTOCOL';
+  for (const [from, name] of ACTS) if (index >= from) act = name;
+  return act;
+}
+
+function hashString(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  return missions;
+  return h >>> 0;
+}
+
+function buildPulseParams(deckIndex, missionNum, key) {
+  const rand = mulberry32(hashString(key));
+  const targetLocks = 3 + Math.min(2, Math.floor(deckIndex / 10));
+  const bursts = targetLocks + 2;
+  const first = 18 + Math.floor(rand() * 9);
+  const room = Math.floor((200 - first - 18) / (bursts - 1));
+  const period = Math.max(24, Math.min(46 - Math.floor(deckIndex * 0.55), room));
+  return {
+    seed: hashString(key),
+    targetLocks,
+    bursts,
+    first,
+    period,
+    tolerance: Math.max(2, 6 - Math.floor(deckIndex / 7)),
+  };
+}
+
+function buildCompareParams(deckIndex, missionNum, key) {
+  const rand = mulberry32(hashString(key));
+  const bandNames = deckIndex < 6 ? ['NOISY', 'CLEAN'] : ['LOW', 'MID', 'HIGH'];
+  const clarity = deckIndex < 6 ? [0.35, 1] : [0.32, 0.64, 1];
+  // Shuffle which physical band carries the clean copy once the third band is
+  // in play, so the correct filter is different every mission.
+  if (bandNames.length === 3) {
+    for (let i = clarity.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [clarity[i], clarity[j]] = [clarity[j], clarity[i]];
+    }
+  }
+  const bands = bandNames.map((name, i) => ({ name, clarity: clarity[i] }));
+  return {
+    seed: hashString(key),
+    bands,
+    cleanBand: bands.findIndex((b) => b.clarity >= 1),
+    noise: 0.55 + Math.min(0.7, deckIndex * 0.023),
+    threshold: 0.86 + Math.min(0.09, deckIndex * 0.0032),
+    startOffset: 30 + Math.floor(rand() * 95),
+    sweep: 30 - Math.min(8, deckIndex * 0.3),
+  };
+}
+
+function buildRhythmParams(deckIndex, missionNum, key) {
+  const rand = mulberry32(hashString(key));
+  const steps = 8 + Math.min(4, Math.floor(deckIndex / 6));
+  const beats = 3 + Math.min(2, Math.floor(deckIndex / 12));
+  const intervals = Array(beats).fill(1);
+  let remaining = steps - beats;
+  while (remaining > 0) {
+    const i = Math.floor(rand() * beats);
+    if (intervals[i] < 4) {
+      intervals[i] += 1;
+      remaining -= 1;
+    }
+  }
+  const positions = [];
+  let pos = 0;
+  for (const iv of intervals) {
+    positions.push(pos);
+    pos += iv;
+  }
+  const locked = deckIndex < 10 ? [0, intervals[0]] : [0];
+  return { steps, beats, intervals, locked, positions };
+}
+
+function buildParams(kind, deckIndex, missionNum, key) {
+  if (kind === 'pulse') return buildPulseParams(deckIndex, missionNum, key);
+  if (kind === 'compare') return buildCompareParams(deckIndex, missionNum, key);
+  return buildRhythmParams(deckIndex, missionNum, key);
+}
+
+export function missionSummary(mission) {
+  const p = mission?.params || {};
+  if (mission?.kind === 'pulse') return `${p.targetLocks} LOCKS · ${p.period} PERIOD`;
+  if (mission?.kind === 'compare') return `${p.bands?.length || 2} BANDS · ${Math.round((p.threshold || 0.9) * 100)}% SYNC`;
+  if (mission?.kind === 'rhythm') return `${p.steps} STEPS · ${p.beats} BEATS`;
+  return '';
+}
+
+export function missionTag(mission) {
+  const p = mission?.params || {};
+  if (mission?.kind === 'pulse') return `PULSE ${p.targetLocks}`;
+  if (mission?.kind === 'compare') return `PHASE ${p.bands?.length || 2}B`;
+  if (mission?.kind === 'rhythm') return `LOOP ${p.steps}S`;
+  return '';
 }
 
 export const CHALLENGES = {};
 export const CHALLENGE_MISSIONS = {};
 export const CHALLENGE_ORDER = [];
 
-for (const desc of challengeDescriptors) {
-  CHALLENGES[desc.id] = desc;
-  CHALLENGE_MISSIONS[desc.id] = buildChallengeMissions(desc);
-  CHALLENGE_ORDER.push(desc.id);
+TITLES.forEach((title, index) => {
+  const id = `c${index + 1}`;
+  const difficulty = Math.min(6, 1 + Math.floor(index / 5));
+  CHALLENGES[id] = {
+    id,
+    title,
+    act: actFor(index),
+    index,
+    tier: index + 1,
+    difficulty,
+    baseSudo: 25 + index * 6,
+    gemChance: 0.08 + index * 0.008,
+  };
+  CHALLENGE_ORDER.push(id);
+});
+
+for (const id of CHALLENGE_ORDER) {
+  const desc = CHALLENGES[id];
+  const count = desc.index >= 20 ? 6 : 5;
+  const missions = [];
+  for (let missionNum = 1; missionNum <= count; missionNum++) {
+    const kind = KINDS[(desc.index + missionNum - 1) % KINDS.length];
+    const params = buildParams(kind, desc.index, missionNum, `${id}_m${missionNum}`);
+    const names = MISSION_NAMES[kind];
+    const name = names[(desc.index + missionNum * 2) % names.length];
+    const mission = {
+      id: `${id}_m${missionNum}`,
+      challengeId: id,
+      missionNum,
+      title: `${desc.title} · M${missionNum}`,
+      name,
+      kind,
+      difficulty: desc.difficulty,
+      baseSudo: desc.baseSudo + (missionNum - 1) * 12,
+      gemChance: desc.gemChance + (missionNum - 1) * 0.02,
+      help: KIND_HELP[kind],
+      params,
+    };
+    mission.summary = missionSummary(mission);
+    missions.push(mission);
+  }
+  CHALLENGE_MISSIONS[id] = missions;
 }
 
 export function challengeForId(id) {
@@ -80,6 +195,10 @@ export function challengeMissions(challengeId) {
 
 export function allChallenges() {
   return CHALLENGE_ORDER.map((id) => CHALLENGES[id]);
+}
+
+export function challengeIndex(id) {
+  return CHALLENGE_ORDER.indexOf(id);
 }
 
 export function challengeProgressFor(save, challengeId) {
@@ -133,6 +252,32 @@ export function totalChallengeMissions(save) {
     total += progress.completedMissions.length;
   }
   return total;
+}
+
+// The first mission the player should play next: the earliest unlocked deck
+// with an uncleared mission. The hub opens on this row so one key launches it.
+export function nextMissionFor(save) {
+  for (const id of CHALLENGE_ORDER) {
+    if (!isChallengeUnlocked(save, id)) continue;
+    const cp = challengeProgressFor(save, id);
+    for (const mission of CHALLENGE_MISSIONS[id]) {
+      if (!cp.completedMissions.includes(mission.id)) {
+        return { challengeId: id, missionNum: mission.missionNum };
+      }
+    }
+  }
+  return null;
+}
+
+// The mission that follows one in sequence, crossing into the next deck when the
+// current deck is finished. Used for the automatic campaign chain.
+export function nextMissionAfter(challengeId, missionNum) {
+  const idx = CHALLENGE_ORDER.indexOf(challengeId);
+  if (idx < 0) return null;
+  const missions = CHALLENGE_MISSIONS[challengeId];
+  if (missionNum < missions.length) return { challengeId, missionNum: missionNum + 1 };
+  const nextId = CHALLENGE_ORDER[idx + 1];
+  return nextId ? { challengeId: nextId, missionNum: 1 } : null;
 }
 
 export function missionStarsFor(save, missionId) {
@@ -205,4 +350,4 @@ export function prettyChallengeProgress(save) {
   return { done, total, ratio: total ? done / total : 0 };
 }
 
-export { PUZZLE_KINDS };
+export { KINDS as PUZZLE_KINDS };

@@ -1,6 +1,7 @@
 // PIP's voice. PIP speaks real words: the platform speech synthesiser is used
-// when a voice is installed, pitch-shifted into a machine register, and a
-// formant fallback keeps the robot cadence on systems with no voices.
+// when an installed voice exists, pitch-shifted into a machine register. A
+// synthesised formant voice covers systems with no voices at all, and a watchdog
+// swaps to it whenever an utterance never starts.
 const ROBOT_VOICE = /robot|zarvox|trinoids|albert|whisper|cellos|bells|boing/i;
 
 const MOOD_PITCH = {
@@ -39,7 +40,9 @@ export class RoboVoice {
     this.utterance = null;
     this.voice = null;
     this.voicesSeen = 0;
+    this.started = false;
     this._timer = null;
+    this._watch = null;
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
     if (synth) {
       this._refreshVoice();
@@ -76,12 +79,14 @@ export class RoboVoice {
       pool[0];
   }
 
-  // Speak one line as PIP. Returns true when an utterance was queued.
+  // Speak one line as PIP. Always returns true when the voice is enabled: either
+  // the platform synthesiser or the formant fallback takes the line.
   speak(text, mood = 'talk') {
     this.stop();
     if (!this.enabled) return false;
     const line = cleanForSpeech(text);
     if (!line) return false;
+    this.app.audio?.unlock?.();
 
     if (this.supported) {
       if (!this.voice) this._refreshVoice();
@@ -92,17 +97,43 @@ export class RoboVoice {
           u.pitch = MOOD_PITCH[mood] ?? 0.55;
           u.rate = mood === 'think' ? 0.94 : mood === 'surprise' ? 1.08 : 1.0;
           u.volume = Math.max(0.05, Math.min(1, (this.app.settings?.master ?? 0.8) * 0.92));
+          this.started = false;
+          u.onstart = () => {
+            this.started = true;
+            if (this._watch) {
+              clearTimeout(this._watch);
+              this._watch = null;
+            }
+          };
           u.onend = () => {
             this.utting = false;
             this.utterance = null;
           };
           u.onerror = () => {
             this.utting = false;
-            this.utterance = null;
+            if (this.utterance === u) this.utterance = null;
+            if (!this.started && this.utterance === null && !this._timer) this._fallback(line, mood);
           };
           this.utterance = u;
           this.utting = true;
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            /* nothing queued */
+          }
           window.speechSynthesis.speak(u);
+          // Some engines accept an utterance and never start it (no backend
+          // voice, tab muted, engine stuck). If nothing starts, use formants.
+          this._watch = setTimeout(() => {
+            this._watch = null;
+            if (this.started) return;
+            try {
+              window.speechSynthesis.cancel();
+            } catch {
+              /* nothing queued */
+            }
+            this._fallback(line, mood);
+          }, 500);
           return true;
         } catch {
           this.utting = false;
@@ -110,11 +141,24 @@ export class RoboVoice {
       }
     }
 
-    // No synthesiser voice: render the words as robotic formant syllables.
-    this.app.audio?.pipSay?.(line, mood);
+    return this._fallback(line, mood);
+  }
+
+  _fallback(line, mood) {
+    const audio = this.app.audio;
+    audio?.unlock?.();
+    const play = () => audio?.pipSay?.(line, mood);
+    const ctx = audio?.ctx;
+    if (ctx && ctx.state !== 'running' && typeof ctx.resume === 'function') {
+      Promise.resolve(ctx.resume()).then(play).catch(() => setTimeout(play, 80));
+    } else {
+      play();
+    }
     this.utting = true;
+    this.utterance = null;
     const words = line.split(' ').length;
     const dur = Math.min(7, 0.9 + words * 0.17);
+    if (this._timer) clearTimeout(this._timer);
     this._timer = setTimeout(() => {
       this.utting = false;
       this._timer = null;
@@ -122,11 +166,21 @@ export class RoboVoice {
     return true;
   }
 
+  // Settings button: a fixed line that proves the voice is wired up.
+  speakTest() {
+    return this.speak('Signal zero seven online. All station systems nominal.', 'proud');
+  }
+
   stop() {
     if (this._timer) {
       clearTimeout(this._timer);
       this._timer = null;
     }
+    if (this._watch) {
+      clearTimeout(this._watch);
+      this._watch = null;
+    }
+    this.started = false;
     this.utting = false;
     this.utterance = null;
     if (this.supported) {

@@ -11,6 +11,11 @@ import {
   challengeCompletionBonus,
   isChallengeUnlocked,
   isMissionUnlocked,
+  isChallengeComplete,
+  missionSummary,
+  missionTag,
+  nextMissionAfter,
+  nextMissionFor,
   totalMissionCount,
 } from '../../src/game/challenges.js';
 import { newSave, validateSave } from '../../src/core/save.js';
@@ -110,6 +115,88 @@ test('deck completion bonus scales with the deck', () => {
   const late = challengeCompletionBonus(CHALLENGES.c30, 6);
   assert.ok(early > 0);
   assert.ok(late > early);
+});
+
+test('every mission carries real, valid puzzle parameters', () => {
+  for (const id of CHALLENGE_ORDER) {
+    for (const m of challengeMissions(id)) {
+      const p = m.params;
+      assert.ok(p, `${m.id} has no params`);
+      assert.ok(missionSummary(m).length > 0);
+      assert.ok(missionTag(m).length > 0);
+      if (m.kind === 'pulse') {
+        assert.ok(p.targetLocks >= 3 && p.targetLocks <= 5, `${m.id} locks ${p.targetLocks}`);
+        assert.ok(p.bursts > p.targetLocks, `${m.id} needs more bursts than locks`);
+        assert.ok(p.period >= 24 && p.period <= 46, `${m.id} period ${p.period}`);
+        assert.ok(p.first >= 18 && p.first + (p.bursts - 1) * p.period < 200, `${m.id} bursts overflow the trace`);
+        assert.ok(p.tolerance >= 2 && p.tolerance <= 6);
+      } else if (m.kind === 'compare') {
+        assert.ok(p.bands.length === 2 || p.bands.length === 3);
+        assert.ok(p.cleanBand >= 0 && p.cleanBand < p.bands.length);
+        assert.equal(p.bands[p.cleanBand].clarity, 1);
+        assert.ok(p.threshold > 0.85 && p.threshold < 0.96);
+        assert.ok(p.noise > 0);
+      } else {
+        assert.ok(p.steps >= 8 && p.steps <= 12, `${m.id} steps ${p.steps}`);
+        assert.ok(p.beats >= 3 && p.beats <= 5);
+        assert.equal(p.intervals.length, p.beats);
+        assert.equal(p.intervals.reduce((a, b) => a + b, 0), p.steps);
+        assert.equal(p.positions.length, p.beats);
+        for (const lock of p.locked) assert.ok(p.positions.includes(lock));
+      }
+    }
+  }
+});
+
+test('each deck mixes all three puzzle kinds', () => {
+  for (const id of CHALLENGE_ORDER) {
+    const kinds = new Set(challengeMissions(id).map((m) => m.kind));
+    assert.equal(kinds.size, 3, `${id} only uses ${[...kinds].join(', ')}`);
+  }
+});
+
+test('difficulty steps up across the thirty decks', () => {
+  let lastThreshold = 0;
+  let lastSteps = 0;
+  let lastLocks = 0;
+  for (const id of CHALLENGE_ORDER) {
+    for (const m of challengeMissions(id)) {
+      if (m.kind === 'compare') {
+        assert.ok(m.params.threshold >= lastThreshold, `${m.id} threshold dropped`);
+        lastThreshold = m.params.threshold;
+      }
+      if (m.kind === 'rhythm') {
+        assert.ok(m.params.steps >= lastSteps, `${m.id} steps dropped`);
+        lastSteps = m.params.steps;
+      }
+      if (m.kind === 'pulse') {
+        assert.ok(m.params.targetLocks >= lastLocks, `${m.id} locks dropped`);
+        lastLocks = m.params.targetLocks;
+      }
+    }
+  }
+  assert.ok(lastThreshold > 0.9, 'late compare missions must demand a tighter match');
+  assert.ok(lastSteps > 8, 'late rhythm missions must use more steps');
+  assert.ok(lastLocks > 3, 'late pulse missions must require more locks');
+});
+
+test('the hub resumes at the next uncleared mission', () => {
+  const save = newSave();
+  assert.deepEqual(nextMissionFor(save), { challengeId: 'c1', missionNum: 1 });
+  save.challengeProgress.c1 = { unlocked: true, currentMission: 1, completedMissions: ['c1_m1'], stars: 3 };
+  assert.deepEqual(nextMissionFor(save), { challengeId: 'c1', missionNum: 2 });
+  save.challengeProgress.c1.completedMissions = challengeMissions('c1').map((m) => m.id);
+  assert.equal(isChallengeComplete(save, 'c1'), true);
+  assert.deepEqual(nextMissionFor(save), { challengeId: 'c2', missionNum: 1 });
+});
+
+test('the campaign chain crosses into the next deck and stops at the end', () => {
+  const firstDeck = challengeMissions('c1');
+  const lastOfFirst = firstDeck.length;
+  assert.deepEqual(nextMissionAfter('c1', 1), { challengeId: 'c1', missionNum: 2 });
+  assert.deepEqual(nextMissionAfter('c1', lastOfFirst), { challengeId: 'c2', missionNum: 1 });
+  const lastDeck = challengeMissions('c30');
+  assert.equal(nextMissionAfter('c30', lastDeck.length), null);
 });
 
 test('save validation preserves challenge progress and mission stars', () => {

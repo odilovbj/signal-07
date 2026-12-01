@@ -16,6 +16,7 @@ export class SettingsList {
       music: { key: 'music', label: 'MUSIC VOLUME', kind: 'slider' },
       sfx: { key: 'sfx', label: 'EFFECTS VOLUME', kind: 'slider' },
       pipVoice: { key: 'pipVoice', label: 'PIP ROBOT VOICE', kind: 'toggle' },
+      voiceTest: { key: 'voiceTest', label: 'TEST PIP VOICE', kind: 'action', action: 'voice' },
       textSpeed: { key: 'textSpeed', label: 'TEXT SPEED', kind: 'choice', options: TEXT_SPEEDS },
       reducedMotion: { key: 'reducedMotion', label: 'REDUCED MOTION', kind: 'toggle' },
       screenShake: { key: 'screenShake', label: 'SCREEN SHAKE', kind: 'toggle' },
@@ -26,8 +27,8 @@ export class SettingsList {
       back: { key: 'back', label: 'BACK', kind: 'action', action: 'back' },
     };
     const order = opts.compact
-      ? ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'pipVoice', 'highContrast', 'back']
-      : ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'pipVoice', 'screenShake', 'highlightInteractables', 'highContrast', 'fullscreen', 'controls', 'back'];
+      ? ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'pipVoice', 'voiceTest', 'highContrast', 'back']
+      : ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'pipVoice', 'voiceTest', 'screenShake', 'highlightInteractables', 'highContrast', 'fullscreen', 'controls', 'back'];
     this.rows = order.map((id) => all[id]);
     this.onBack = opts.onBack || null;
     this.onControls = opts.onControls || null;
@@ -67,6 +68,11 @@ export class SettingsList {
       this.app.audio.sfx('ui_confirm');
       if (row.action === 'back') this.onBack?.();
       else if (row.action === 'controls') this.onControls?.();
+      else if (row.action === 'voice') {
+        const spoke = this.app.speech?.speakTest();
+        this.notice = spoke ? 'PIP TEST LINE SENT' : 'PIP VOICE IS OFF';
+        this.noticeT = 2.5;
+      }
       return true;
     }
     this._change(row.key, 1);
@@ -147,9 +153,13 @@ export class SettingsList {
         font.draw(ctx, '▶', vx + 3, ry, { color: sel ? C.amber : C.steelLite });
       }
     });
-    font.draw(ctx, '[← →] ADJUST   [E] TOGGLE   [ESC] BACK', x, y + this.rows.length * rowH + 6, {
-      color: C.slate2,
-    });
+    if (this.noticeT > 0 && this.notice) {
+      font.draw(ctx, this.notice, x, y + this.rows.length * rowH + 6, { color: C.cyanBright });
+    } else {
+      font.draw(ctx, '[← →] ADJUST   [E] TOGGLE   [ESC] BACK', x, y + this.rows.length * rowH + 6, {
+        color: C.slate2,
+      });
+    }
   }
 }
 export class SettingsScene {

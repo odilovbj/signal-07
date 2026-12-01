@@ -47,6 +47,8 @@ import {
   isChallengeComplete,
   isMissionUnlocked,
   nextLockedChallenge,
+  nextMissionAfter,
+  missionSummary,
   totalChallengeMissions,
   totalChallengeStars,
   challengeCompletionBonus,
@@ -109,6 +111,7 @@ export class GameScene {
     this.challengeHub = null;
     this.pendingOpen = opts.open || null;
     this.pendingOpenT = this.pendingOpen ? 0.5 : 0;
+    this.chain = null;
   }
 
   get mission() {
@@ -307,6 +310,15 @@ export class GameScene {
     }
 
     this.mode = 'play';
+    if (this.chain) {
+      this.chain.t -= dt;
+      if (this.chain.t <= 0) {
+        const next = this.chain;
+        this.chain = null;
+        this._startChallengeMission(next.challengeId, next.missionNum);
+        return;
+      }
+    }
     this.ambientTimer -= dt;
     if (this.ambientTimer <= 0) {
       this.ambientTimer = 8 + Math.random() * 11;
@@ -745,6 +757,10 @@ export class GameScene {
     this.puzzle = null;
     this.mode = 'play';
     this.doorCooldown = 0.4;
+    this.challengeMode = false;
+    this.activeChallenge = null;
+    this.activeChallengeMission = null;
+    this.chain = null;
     this.app.audio.sfx('ui_back');
   }
 
@@ -1076,6 +1092,7 @@ export class GameScene {
   }
   // ---- pause & journal --------------------------------------------------
   _openPause() {
+    this.chain = null;
     this.mode = 'pause';
     this.pause = true;
     this.pausePage = 'root';
@@ -1287,6 +1304,7 @@ export class GameScene {
   // ---- challenge missions -----------------------------------------------
   _openChallengeHub() {
     if (this.challengeHub) return;
+    this.chain = null;
     this.challengeHub = new ChallengeScene(this.app, this);
     this.mode = 'challenge';
     this.pip.setMood('curious', 3);
@@ -1302,6 +1320,7 @@ export class GameScene {
   }
 
   _startChallengeMission(challengeId, missionNum) {
+    this.chain = null;
     const challenge = challengeForId(challengeId);
     if (!challenge) return;
     const missions = challengeMissions(challengeId);
@@ -1322,15 +1341,10 @@ export class GameScene {
     const Klass = { pulse: PulsePuzzle, compare: ComparePuzzle, rhythm: RhythmPuzzle }[mission.kind];
     if (!Klass) return;
     this.puzzle = new Klass(this.app, {
-      title: `CHALLENGE · ${challenge.title}`,
-      subtitle: `M${mission.missionNum} · ${mission.title}`,
+      title: `CHALLENGE ${CHALLENGE_ORDER.indexOf(challengeId) + 1}/30 · ${challenge.title}`,
+      subtitle: `M${mission.missionNum} · ${mission.name} · ${missionSummary(mission)}`,
       help: mission.help,
-      hintText: 'Sweep the gate, filter the noise, and lock the required peaks.',
-      seed: (challengeId.charCodeAt(1) * 131 + missionNum * 71) >>> 0,
-      period: mission.period,
-      bursts: mission.bursts,
-      first: mission.first,
-      targetLocks: mission.targetLocks,
+      ...(mission.params || {}),
       filter: false,
     });
     this.puzzle.onFinish = () => this._challengeMissionSolved();
@@ -1357,6 +1371,7 @@ export class GameScene {
     const cpBefore = challengeProgressFor(this.save, challenge.id);
     const firstClear = !cpBefore.completedMissions.includes(mission.id);
     const wasComplete = cpBefore.completedMissions.length >= missions.length;
+    const nextMission = nextMissionAfter(challenge.id, mission.missionNum);
     const breakdown = computeSudoBreakdown(mission, timeSpent, perfect, { stars, firstClear });
 
     let gemAward = 0;
@@ -1461,6 +1476,17 @@ export class GameScene {
           this.hud.toast('CHALLENGE HUB UPDATED · NEW DECK AVAILABLE', { accent: C.cyan, life: 5 });
           this.app.audio.sfx('discovery', { volume: 0.7 });
         }
+        if (nextMission) {
+          const nextChallenge = challengeForId(nextMission.challengeId);
+          this.chain = { ...nextMission, t: 1.5 };
+          this.hud.toast(`CHAINING · ${nextChallenge.title} M${nextMission.missionNum}`, {
+            accent: C.cyan,
+            life: 4,
+          });
+          this.addNote('NEXT RUN LOADING', this.player.x, this.player.y - 62, 1.2, C.cyanBright, 'excited');
+        } else {
+          this.hud.toast('ALL 30 CHALLENGES CLEAR', { accent: C.greenLite, life: 6 });
+        }
         this.hud.flashObjective();
       },
     ]);
@@ -1468,6 +1494,7 @@ export class GameScene {
 
   // ---- shop -------------------------------------------------------------
   _openShop() {
+    this.chain = null;
     this.shop = new ShopScene(this.app, this.save);
     this.shop.onPurchase = (item) => {
       this.hud.toast(`${item.name} ACQUIRED`, { accent: C.greenLite, life: 4 });

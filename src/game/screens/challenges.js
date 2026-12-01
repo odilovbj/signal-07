@@ -1,12 +1,14 @@
-// Challenge Hub — a thirty-deck archive of field simulations. Each deck holds
-// five or six signal missions; clearing them in order unlocks the next deck and
-// pays SUDO (scaled by time and accuracy) with the occasional gem.
+// Challenge Hub — a thirty-deck archive of field simulations. Each deck mixes
+// the three terminal puzzles, and every mission carries its own parameters so
+// difficulty climbs deck by deck. The hub opens focused on the next mission to
+// play, so one keypress launches the campaign.
 import { C, withAlpha } from '../../art/palette.js';
 import { px, hline, radialLight } from '../../art/pixel.js';
 import { font } from '../../art/font.js';
 import {
   CHALLENGE_ORDER,
   challengeForId,
+  challengeIndex,
   challengeMissions,
   challengeProgressFor,
   challengeStarTotal,
@@ -14,7 +16,11 @@ import {
   isChallengeUnlocked,
   isMissionUnlocked,
   missionStarsFor,
+  missionSummary,
+  missionTag,
+  nextMissionFor,
   totalChallengeMissions,
+  totalChallengeStars,
   totalMissionCount,
 } from '../challenges.js';
 
@@ -43,6 +49,13 @@ export class ChallengeScene {
     this.notice = '';
     this.noticeT = 0;
     this.flash = 0;
+    this.next = nextMissionFor(this.save);
+    if (this.next) {
+      this.challengeIndex = Math.max(0, challengeIndex(this.next.challengeId));
+      this.missionIndex = Math.max(0, this.next.missionNum - 1);
+      this.pane = 'missions';
+    }
+    this._scrollToSelection();
   }
 
   get challengeId() {
@@ -71,6 +84,10 @@ export class ChallengeScene {
     this.notice = text;
     this.noticeColor = color;
     this.noticeT = 2.6;
+  }
+
+  _isNextMission(mission) {
+    return !!this.next && this.next.challengeId === this.challengeId && this.next.missionNum === mission.missionNum;
   }
 
   update(dt, input, audio, blocked) {
@@ -154,16 +171,23 @@ export class ChallengeScene {
     // header
     px(ctx, 0, 0, 384, 29, withAlpha(C.deep, 0.98));
     hline(ctx, 0, 28, 384, withAlpha(C.teal, 0.6));
-    font.draw(ctx, 'S.U.D.O. CHALLENGE ARCHIVE', 12, 7, { color: C.cyanBright });
-    font.draw(ctx, `${this.save.sudoPoints || 0} SUDO   ${this.save.gems || 0} GEMS`, 372, 7, {
+    font.draw(ctx, 'S.U.D.O. CHALLENGE ARCHIVE', 12, 5, { color: C.cyanBright });
+    font.draw(ctx, `${this.save.sudoPoints || 0} SUDO   ${this.save.gems || 0} GEMS`, 372, 5, {
       color: C.amberLite,
       align: 'right',
     });
     const progress = totalChallengeMissions(this.save);
     const total = totalMissionCount();
-    font.draw(ctx, `${progress}/${total} MISSIONS CLEARED`, 12, 18, { color: C.steelLite });
     const pct = Math.round((progress / Math.max(1, total)) * 100);
-    font.draw(ctx, `${pct}% COMPLETE`, 372, 18, { color: C.tealLite, align: 'right' });
+    font.draw(ctx, `${progress}/${total} MISSIONS`, 12, 15, { color: C.steelLite });
+    font.draw(ctx, `30 DECKS · ${totalChallengeStars(this.save)} STARS`, 372, 15, {
+      color: C.tealLite,
+      align: 'right',
+    });
+    // campaign progress bar
+    px(ctx, 12, 24, 360, 2, C.ink);
+    px(ctx, 12, 24, Math.round(360 * (progress / Math.max(1, total))), 2, C.cyan);
+    px(ctx, 12 + Math.round(360 * (progress / Math.max(1, total))), 23, 1, 4, C.cyanBright);
 
     this._drawList(ctx, t);
     this._drawDetail(ctx, t);
@@ -173,13 +197,24 @@ export class ChallengeScene {
     const hint =
       this.pane === 'list'
         ? '↑↓ SELECT   ←→ JUMP   E OPEN   ESC LEAVE'
-        : '↑↓ MISSION   E LAUNCH   ← BACK';
+        : '↑↓ MISSION   E LAUNCH   ← DECKS';
     if (this.noticeT > 0) {
       font.draw(ctx, this.notice, 12, 204, { color: this.noticeColor || C.amber });
     } else {
       font.draw(ctx, hint, 12, 204, { color: C.slate2 });
     }
-    font.draw(ctx, 'PAYS BY TIME + ACCURACY', 372, 204, { color: C.steelLite, align: 'right' });
+    if (this.next) {
+      const nextChallenge = challengeForId(this.next.challengeId);
+      font.draw(ctx, `NEXT · ${nextChallenge.title} M${this.next.missionNum}`, 372, 204, {
+        color: C.amberLite,
+        align: 'right',
+      });
+    } else {
+      font.draw(ctx, 'ALL 30 CHALLENGES CLEAR', 372, 204, { color: C.greenLite, align: 'right' });
+    }
+    if (this.flash > 0) {
+      px(ctx, 0, 0, 384, 216, withAlpha(C.rose, this.flash * 0.25));
+    }
   }
 
   _drawList(ctx, t) {
@@ -231,8 +266,10 @@ export class ChallengeScene {
           drawStar(ctx, x + w - 26 + s * 7, ry + 10, s < filledStars, C.amber);
         }
       }
-      if (sel && unlocked && !complete) {
-        px(ctx, x + w - 8, ry + 8, 1, 1, withAlpha(C.cyan, 0.4 + 0.4 * Math.sin(t * 6)));
+      const isNextDeck = !!this.next && this.next.challengeId === id;
+      if (isNextDeck) {
+        const blink = 0.4 + 0.6 * Math.sin(t * 6);
+        font.draw(ctx, '▶', x + w - 38, ry + 2, { color: withAlpha(C.cyanBright, blink) });
       }
     }
 
@@ -255,41 +292,27 @@ export class ChallengeScene {
     const cp = challengeProgressFor(this.save, this.challengeId);
     const missions = this.missions;
     const unlocked = this.unlocked;
+    const selectedMission = missions[Math.min(this.missionIndex, missions.length - 1)];
 
     px(ctx, x, y, w, h, withAlpha(C.navy, 0.9));
     px(ctx, x, y, w, 1, withAlpha(C.amber, 0.6));
     px(ctx, x, y, 3, h, C.amber);
-    font.draw(ctx, `CHALLENGE ${String(this.challengeIndex + 1).padStart(2, '0')}/30`, x + 9, y + 6, {
+    font.draw(ctx, `CHALLENGE ${String(this.challengeIndex + 1).padStart(2, '0')}/30`, x + 9, y + 5, {
       color: C.steelLite,
     });
-    font.draw(ctx, ch.title, x + 9, y + 17, { color: unlocked ? C.amberLite : C.slate2, maxWidth: w - 18 });
-    font.draw(ctx, `${ch.act} · DIFF ${ch.difficulty}`, x + 9, y + 28, { color: C.tealLite });
+    font.draw(ctx, ch.title, x + 9, y + 16, { color: unlocked ? C.amberLite : C.slate2, maxWidth: w - 18 });
+    font.draw(ctx, `${ch.act} · TIER ${ch.tier}`, x + 9, y + 27, { color: C.tealLite });
     const stars = challengeStarTotal(this.save, this.challengeId);
     const maxStars = Math.max(1, missions.length * 3);
     const filledStars = Math.round((stars / maxStars) * 3);
     if (stars > 0) {
-      for (let s = 0; s < 3; s++) drawStar(ctx, x + w - 30 + s * 8, y + 26, s < filledStars, C.amber);
+      for (let s = 0; s < 3; s++) drawStar(ctx, x + w - 30 + s * 8, y + 25, s < filledStars, C.amber);
     }
-    hline(ctx, x + 7, y + 37, w - 14, withAlpha(C.slate, 0.6));
-
-    if (this.pane === 'missions') {
-      const selected = missions[this.missionIndex];
-      const open = selected && isMissionUnlocked(this.save, this.challengeId, selected.missionNum);
-      const blink = open ? 0.6 + 0.4 * Math.sin(t * 5) : 1;
-      font.draw(ctx, open ? `E · LAUNCH M${selected.missionNum}` : 'MISSION LOCKED', x + 9, y + 42, {
-        color: open ? withAlpha(C.cyanBright, blink) : C.rose,
-        maxWidth: w - 50,
-      });
-    } else {
-      font.draw(ctx, `MISSIONS ${cp.completedMissions.length}/${missions.length}`, x + 9, y + 42, {
-        color: C.bone,
-      });
-    }
-    font.draw(ctx, ch.kind.toUpperCase(), x + w - 9, y + 42, { color: C.steelLite, align: 'right' });
+    hline(ctx, x + 7, y + 36, w - 14, withAlpha(C.slate, 0.6));
 
     if (!unlocked) {
-      font.draw(ctx, 'SEALED DECK', x + 9, y + 62, { color: C.rose });
-      font.drawWrapped(ctx, 'Clear every mission in the previous challenge to open this archive.', x + 9, y + 74, w - 18, {
+      font.draw(ctx, 'SEALED DECK', x + 9, y + 44, { color: C.rose });
+      font.drawWrapped(ctx, 'Clear every mission in the previous challenge to open this archive.', x + 9, y + 56, w - 18, {
         color: C.mist,
         lineHeight: 10,
         maxLines: 3,
@@ -298,47 +321,78 @@ export class ChallengeScene {
       if (prev) {
         const prevMissions = challengeMissions(prev);
         const prevCp = challengeProgressFor(this.save, prev);
-        font.draw(ctx, `NEEDED: ${challengeForId(prev).title}`, x + 9, y + 112, { color: C.amberLite, maxWidth: w - 18 });
-        font.draw(ctx, `${prevCp.completedMissions.length}/${prevMissions.length} CLEARED`, x + 9, y + 123, {
+        font.draw(ctx, `NEEDED: ${challengeForId(prev).title}`, x + 9, y + 96, { color: C.amberLite, maxWidth: w - 18 });
+        font.draw(ctx, `${prevCp.completedMissions.length}/${prevMissions.length} CLEARED`, x + 9, y + 107, {
           color: C.steelLite,
         });
       }
       return;
     }
 
-    const listY = y + 54;
+    // selected mission headline
+    const showMission = this.pane === 'missions' && selectedMission;
+    if (showMission) {
+      const open = isMissionUnlocked(this.save, this.challengeId, selectedMission.missionNum);
+      const isNext = this._isNextMission(selectedMission);
+      const blink = open ? 0.6 + 0.4 * Math.sin(t * 5) : 1;
+      font.draw(ctx, selectedMission.name, x + 9, y + 42, {
+        color: open ? C.bone : C.slate2,
+        maxWidth: 112,
+      });
+      font.draw(ctx, missionTag(selectedMission), x + w - 9, y + 42, {
+        color: open ? C.tealLite : C.slate2,
+        align: 'right',
+      });
+      font.draw(ctx, missionSummary(selectedMission), x + 9, y + 52, { color: C.steelLite, maxWidth: w - 18 });
+      if (!open) {
+        font.draw(ctx, 'MISSION LOCKED', x + 9, y + 63, { color: C.rose });
+      } else {
+        font.draw(ctx, isNext ? '▶ E · START NEXT' : 'E · LAUNCH', x + 9, y + 63, {
+          color: withAlpha(isNext ? C.amberLite : C.cyanBright, blink),
+        });
+      }
+    } else {
+      font.draw(ctx, `MISSIONS ${cp.completedMissions.length}/${missions.length}`, x + 9, y + 44, {
+        color: C.bone,
+      });
+      font.draw(ctx, `+${challengeCompletionBonus(ch, missions.length)} SUDO BONUS`, x + w - 9, y + 44, {
+        color: C.amberLite,
+        align: 'right',
+      });
+    }
+
+    const rowH = missions.length >= 6 ? 10 : 11;
+    const listY = showMission ? y + 72 : y + 56;
     missions.forEach((mission, i) => {
-      const ry = listY + i * 12;
+      const ry = listY + i * rowH;
       const done = cp.completedMissions.includes(mission.id);
       const open = isMissionUnlocked(this.save, this.challengeId, mission.missionNum);
       const sel = this.pane === 'missions' && i === this.missionIndex;
+      const isNext = this._isNextMission(mission);
       if (sel) {
-        px(ctx, x + 5, ry - 1, w - 10, 11, withAlpha(C.cyan, 0.16));
-        px(ctx, x + 5, ry - 1, 2, 11, C.cyan);
+        px(ctx, x + 5, ry - 1, w - 10, rowH - 1, withAlpha(C.cyan, 0.16));
+        px(ctx, x + 5, ry - 1, 2, rowH - 1, C.cyan);
       }
       font.draw(ctx, `M${mission.missionNum}`, x + 10, ry + 1, { color: open ? C.amber : C.slate2 });
-      font.draw(ctx, mission.kind.toUpperCase(), x + 28, ry + 1, { color: open ? (done ? C.greenLite : C.mist) : C.slate2 });
+      font.draw(ctx, missionTag(mission), x + 28, ry + 1, {
+        color: !open ? C.slate2 : done ? C.greenLite : isNext ? C.cyanBright : C.mist,
+        maxWidth: 92,
+      });
       const st = missionStarsFor(this.save, mission.id);
       if (done) {
         for (let s = 0; s < 3; s++) drawStar(ctx, x + w - 36 + s * 8, ry + 2, st > s, C.amber);
-        px(ctx, x + w - 11, ry + 2, 3, 1, C.greenLite);
-        px(ctx, x + w - 12, ry + 3, 2, 1, C.greenLite);
-        px(ctx, x + w - 13, ry + 4, 2, 1, C.greenLite);
       } else if (!open) {
         font.draw(ctx, 'LOCK', x + w - 9, ry + 1, { color: C.slate2, align: 'right' });
+      } else if (isNext) {
+        font.draw(ctx, 'NEXT', x + w - 9, ry + 1, { color: C.cyanBright, align: 'right' });
       } else {
         font.draw(ctx, 'OPEN', x + w - 9, ry + 1, { color: C.tealLite, align: 'right' });
       }
     });
 
-    const footY = y + h - 32;
+    const footY = y + h - 22;
     hline(ctx, x + 7, footY - 4, w - 14, withAlpha(C.slate, 0.5));
-    font.draw(ctx, `CLEAR BONUS ${challengeCompletionBonus(ch, missions.length)} SUDO`, x + 9, footY, {
-      color: C.amberLite,
-      maxWidth: w - 18,
-    });
-    font.draw(ctx, 'GEMS DROP AT RANDOM', x + 9, footY + 10, { color: C.violetLite });
-
-
+    font.draw(ctx, 'GEMS DROP AT RANDOM', x + 9, footY, { color: C.violetLite });
+    font.draw(ctx, 'SUDO BY TIME + ACCURACY', x + 9, footY + 9, { color: C.slate2 });
   }
 }

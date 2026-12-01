@@ -55,8 +55,12 @@ export class PulsePuzzle extends PuzzleBase {
     const period = opts.period ?? PERIOD;
     const count = opts.bursts ?? BURSTS.length;
     const first = opts.first ?? FIRST;
+    this.tolerance = opts.tolerance ?? 5;
     this.signal = buildSignal(seed, period, count, first);
     this.bursts = this.signal.bursts;
+    this.hintText = `The trace repeats itself. Lock ${this.targetLocks} peaks with equal spacing — the gate must sit on a burst.`;
+    this.hintText2 = 'Space engages the noise filter. Each burst has a strong centre; equal gaps mean you found the period.';
+    this.hintText3 = `Gaps must match within +/-${this.tolerance} samples. Press R to clear the locks and realign.`;
     this.maxAmp = 0;
     for (let i = 0; i < N; i++) this.maxAmp = Math.max(this.maxAmp, Math.abs(this.signal.clean[i]) + 0.4);
     this.toneTimer = 0;
@@ -155,12 +159,14 @@ export class PulsePuzzle extends PuzzleBase {
       return;
     }
     const gaps = this.locks.slice(1).map((v, i) => v - this.locks[i]);
-    if (Math.abs(gaps[0] - gaps[1]) <= 5) {
+    const even = gaps.every((g) => Math.abs(g - gaps[0]) <= this.tolerance);
+    if (even) {
       this.solvedGaps = gaps;
       this.finish();
     } else {
       audio?.sfx('deny');
-      this.say(`SPACING MISMATCH · ${Math.round(gaps[0])} vs ${Math.round(gaps[1])} — REALIGN`, C.rose, 3.2);
+      const worst = gaps.reduce((a, b) => (Math.abs(b - gaps[0]) > Math.abs(a - gaps[0]) ? b : a), gaps[0]);
+      this.say(`SPACING MISMATCH · ${Math.round(gaps[0])} vs ${Math.round(worst)} — REALIGN`, C.rose, 3.2);
       audio?.sfx('glitch', { volume: 0.45 });
       this.locks.pop();
       this.lockFlash = 0;
