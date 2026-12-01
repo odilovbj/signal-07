@@ -12,6 +12,10 @@ const MOODS = {
   worry: { eye: C.violetLite, glow: C.violet, ring: C.violetDark, bob: 0.5 },
   happy: { eye: C.greenLite, glow: C.green, ring: C.moss, bob: 2.4 },
   sleep: { eye: C.slate2, glow: C.tealDark, ring: C.slate, bob: 0.4 },
+  proud: { eye: C.greenLite, glow: C.green, ring: C.moss, bob: 2.6 },
+  alert: { eye: C.amberLite, glow: C.amber, ring: C.amberDeep, bob: 2.8 },
+  sad: { eye: C.violetLite, glow: C.violet, ring: C.violetDark, bob: 0.3 },
+  excited: { eye: C.cyanBright, glow: C.cyan, ring: C.tealLite, bob: 3.2 },
 };
 
 export class Pip {
@@ -199,6 +203,36 @@ export class Pip {
         px(ctx, bx - 7 + i * 4, yy, 1, 1, withAlpha(C.amber, 0.5 - i * 0.1));
       }
     }
+    if (this.mood === 'proud' && !reducedMotion) {
+      const pulse = Math.sin(this.phase * 10) > 0;
+      px(ctx, bx - 4, by - 8, 8, 2, withAlpha(C.greenLite, 0.7));
+      px(ctx, bx - 4, by - 8, pulse ? 8 : 4, 1, C.white);
+      px(ctx, bx - 2, by - 10, 1, 2, C.white);
+      px(ctx, bx + 1, by - 10, 1, 2, C.white);
+    }
+    if (this.mood === 'alert' && !reducedMotion) {
+      const blink = Math.sin(this.phase * 16) > 0.5;
+      px(ctx, bx - 6, by - 6, 2, 2, withAlpha(C.amberLite, blink ? 1 : 0.3));
+      px(ctx, bx + 4, by - 6, 2, 2, withAlpha(C.amberLite, blink ? 1 : 0.3));
+      px(ctx, bx - 1, by - 8, 2, 1, C.amberLite);
+    }
+    if (this.mood === 'sad' && !reducedMotion) {
+      px(ctx, bx - 3, by + 1, 6, 1, withAlpha(C.violetLite, 0.5));
+      px(ctx, bx - 2, by + 2, 1, 1, withAlpha(C.violetLite, 0.5));
+      px(ctx, bx + 1, by + 2, 1, 1, withAlpha(C.violetLite, 0.5));
+      const tear = Math.floor(this.phase * 4) % 3;
+      if (tear === 0) px(ctx, bx + 2, by + 2, 1, 1, C.cyanBright);
+      if (tear === 1) px(ctx, bx + 2, by + 3, 1, 1, C.cyanBright);
+      if (tear === 2) px(ctx, bx + 2, by + 4, 1, 1, C.cyanBright);
+    }
+    if (this.mood === 'excited' && !reducedMotion) {
+      for (let i = 0; i < 4; i++) {
+        const a = (this.phase * 10 + i * 1.5) % 6.28;
+        const px0 = bx + Math.cos(a) * (10 + i);
+        const py0 = by + Math.sin(a) * (10 + i) * 0.5;
+        px(ctx, Math.round(px0), Math.round(py0), 1, 1, withAlpha(C.cyanBright, 0.5 + 0.5 * Math.sin(this.phase * 8)));
+      }
+    }
   }
 
   drawPortrait(ctx, x, y, scale = 2) {
@@ -213,6 +247,22 @@ export class Pip {
       px(ctx, x - 2 * s, y, s, s, m.eye);
       px(ctx, x - s, y - s, s, s, m.eye);
       px(ctx, x + s, y, s, s, m.eye);
+    } else if (this.mood === 'proud') {
+      px(ctx, x - 2 * s, y, s, s, m.eye);
+      px(ctx, x - s, y - s, s, s, C.white);
+      px(ctx, x + s, y, s, s, m.eye);
+    } else if (this.mood === 'alert') {
+      px(ctx, x - 2 * s, y - s, 2 * s, s, m.eye);
+      px(ctx, x, y - s, 2 * s, s, m.eye);
+      px(ctx, x - s, y, s, s, C.white);
+    } else if (this.mood === 'sad') {
+      px(ctx, x - 2 * s, y - s, 4 * s, 1, m.eye);
+      px(ctx, x - s, y + s, 2 * s, s, m.eye);
+    } else if (this.mood === 'excited') {
+      px(ctx, x - 2 * s, y, s, s, m.eye);
+      px(ctx, x - s, y - s, s, s, C.white);
+      px(ctx, x + s, y, s, s, m.eye);
+      px(ctx, x, y - 2 * s, s, s, C.white);
     } else {
       px(ctx, x - 2 * s, y - s, 4 * s, 2 * s, m.eye);
       px(ctx, x - s, y - s, 2 * s, s, C.white);

@@ -35,6 +35,8 @@ export const PROP_SPECS = {
   suit: { w: 12, h: 28 },
   hatch: { w: 44, h: 20 },
   holo: { w: 64, h: 58 },
+  challenge_hub: { w: 32, h: 36 },
+  shop_terminal: { w: 24, h: 32 },
 };
 
 const screen = (ctx, x, y, w, h, color = C.tealDeep) => {
@@ -758,5 +760,74 @@ const PAINTERS = {
     g.addColorStop(1, withAlpha(C.cyan, 0));
     ctx.fillStyle = g;
     ctx.fillRect(cx - 50, y - 92, 100, 92);
+  },
+
+  challenge_hub(ctx, x, y, t) {
+    // Central challenge hub - circular platform with data pillars
+    const cx = x + 16;
+    const cy = y + 18;
+    // Base platform
+    bevel(ctx, x, cy, 32, 8, { fill: C.slate, light: C.steelLite, dark: C.ink });
+    px(ctx, x + 2, cy + 2, 28, 4, C.navy2);
+    // Four data pillars
+    for (let i = 0; i < 4; i++) {
+      const px0 = cx + Math.cos(i * 1.57) * 14;
+      const py0 = cy - 28;
+      bevel(ctx, px0 - 4, py0, 8, 28, { fill: C.navy2, light: C.steel, dark: C.ink });
+      // Pulsing data lines
+      for (let j = 0; j < 4; j++) {
+        const blink = Math.sin(t * 3 + i * 1.2 + j * 0.8) > 0;
+        px(ctx, px0 - 3 + j * 2, py0 + 2 + j * 6, 1, 1, blink ? C.cyanBright : C.teal);
+      }
+      // Top light
+      const topBlink = Math.sin(t * 4 + i) > 0;
+      px(ctx, px0 - 2, py0 - 2, 4, 2, topBlink ? C.amber : C.amberDark);
+    }
+    // Central hologram
+    const pulse = 0.3 + 0.7 * Math.sin(t * 2.5);
+    radialLight(ctx, cx, cy - 10, 20, C.cyan, 0.08 * pulse);
+    for (let r = 4; r < 18; r += 4) {
+      circleRing(ctx, cx, cy - 10, r, withAlpha(C.cyan, 0.15 * pulse));
+    }
+    // Mission indicator
+    px(ctx, cx - 10, cy + 6, 20, 10, C.ink);
+    px(ctx, cx - 9, cy + 7, 18, 8, C.navy2);
+    for (let i = 0; i < 3; i++) {
+      const col = Math.sin(t * 2 + i) > 0 ? C.cyan : C.teal;
+      px(ctx, cx - 8 + i * 6, cy + 8, 4, 4, col);
+    }
+    // Label
+    px(ctx, cx - 24, y - 4, 48, 1, withAlpha(C.cyan, 0.4));
+  },
+
+  shop_terminal(ctx, x, y, t) {
+    // Requisition terminal
+    const cx = x + 12;
+    // Terminal body
+    bevel(ctx, x, y, 24, 32, { fill: C.slate, light: C.steelLite, dark: C.ink });
+    px(ctx, x + 2, y + 2, 20, 28, C.navy2);
+    // Screen
+    screen(ctx, x + 4, y + 4, 16, 18, C.tealDeep);
+    // Scrolling text on screen
+    for (let i = 0; i < 6; i++) {
+      const scroll = Math.floor((t * 2 + i) % 8);
+      px(ctx, x + 6, y + 6 + i * 3, 12 - scroll, 1, C.tealLite);
+    }
+    // Buttons
+    for (let i = 0; i < 4; i++) {
+      const by = y + 24 + i * 2;
+      const blink = Math.sin(t * 3 + i) > 0.5;
+      px(ctx, x + 4, by, 8, 1, blink ? C.amber : C.amberDark);
+      px(ctx, x + 12, by, 8, 1, blink ? C.cyan : C.teal);
+    }
+    // Card reader
+    bevel(ctx, x + 6, y - 6, 12, 6, { fill: C.navy, light: C.steel, dark: C.ink });
+    px(ctx, x + 8, y - 4, 8, 2, C.teal);
+    // Price display
+    px(ctx, x - 2, y + 32, 28, 8, C.ink);
+    px(ctx, x, y + 33, 24, 6, C.navy2);
+    const gems = Math.floor(t * 3) % 4;
+    const sudo = Math.floor(t * 1.5) % 3;
+    font.draw(ctx, `${gems}G + ${sudo}S`, cx, y + 36, { color: C.amberLite, align: 'center', scale: 1 });
   },
 };

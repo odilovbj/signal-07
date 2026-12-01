@@ -7,7 +7,6 @@ import { Menu } from '../menu.js';
 import { hasSave, loadSave } from '../../core/save.js';
 import { mulberry32 } from '../../core/rng.js';
 import { NetworkScene } from './network.js';
-import { TransmissionScene } from './transmission.js';
 
 export class TitleScene {
   constructor(app) {
@@ -62,7 +61,6 @@ export class TitleScene {
     this.introT = 0;
     this.menu = new Menu(this._items(), { initial: this.saveExists ? 1 : 0 });
     this.menuIndex = 0;
-    this.transmissionRect = { x: 18, y: 180, w: 214, h: 20 };
   }
 
   _items() {
@@ -91,11 +89,6 @@ export class TitleScene {
   _network() {
     this.app.audio.unlock();
     this.app.changeScene(() => new NetworkScene(this.app), { type: 'fade', sound: 'terminal' });
-  }
-
-  _transmission() {
-    this.app.audio.unlock();
-    this.app.changeScene(() => new TransmissionScene(this.app), { type: 'pixel', sound: 'static' });
   }
 
   _requestNew() {
@@ -194,15 +187,6 @@ export class TitleScene {
       return;
     }
     const pointer = app.input.pointer;
-    const tr = this.transmissionRect;
-    if (
-      app.input.wasPressed('transmission') ||
-      (pointer.clicked && pointer.x >= tr.x && pointer.x <= tr.x + tr.w && pointer.y >= tr.y && pointer.y <= tr.y + tr.h)
-    ) {
-      app.audio.sfx('ui_confirm');
-      this._transmission();
-      return;
-    }
     this.menu.update(app.input, app.audio);
 
     for (const r of this.rain) {
@@ -465,24 +449,6 @@ export class TitleScene {
       font.draw(ctx, this.notice, x - 10, y + h + 2, { color: C.rose });
       ctx.globalAlpha = 1;
     }
-    this._drawTransmissionButton(ctx, app);
-  }
-
-  _drawTransmissionButton(ctx, app) {
-    const r = this.transmissionRect;
-    const p = app.input.pointer;
-    const hover = p.inside && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 3.2);
-    px(ctx, r.x, r.y, r.w, r.h, withAlpha(hover ? C.navy2 : C.ink, 0.94));
-    px(ctx, r.x, r.y, r.w, 1, hover ? C.cyanBright : withAlpha(C.teal, 0.55));
-    px(ctx, r.x, r.y, 2, r.h, hover ? C.cyanBright : C.cyan);
-    font.draw(ctx, '▶ TRANSMISSION MODE', r.x + 8, r.y + 2, { color: hover ? C.white : C.amberLite });
-    font.draw(ctx, 'EXPERIENCE SIGNAL 07 · 3-MIN', r.x + 8, r.y + 11, { color: hover ? C.cyan : C.steelLite });
-    for (let i = 0; i < 5; i++) {
-      const h = 2 + Math.round(Math.abs(Math.sin(this.time * 2.4 + i * 0.8)) * 7);
-      px(ctx, r.x + r.w - 24 + i * 4, r.y + r.h - 3 - h, 2, h, withAlpha(i % 2 ? C.tealLite : C.amber, 0.55 + pulse * 0.35));
-    }
-    if (hover) px(ctx, r.x + r.w - 3, r.y + 3, 1, r.h - 6, C.cyanBright);
   }
 
   _drawFooter(ctx, app) {

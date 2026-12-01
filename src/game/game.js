@@ -37,6 +37,20 @@ import {
   missionCard,
   MISSIONS,
 } from './missions.js';
+import {
+  CHALLENGES,
+  CHALLENGE_ORDER,
+  challengeForId,
+  challengeMissions,
+  challengeProgressFor,
+  isChallengeUnlocked,
+  nextLockedChallenge,
+  totalChallengeMissions,
+  totalChallengeStars,
+  computeSudoReward,
+  computeStars,
+} from './challenges.js';
+import { ShopScene } from './screens/shop.js';
 
 export class GameScene {
   constructor(app, opts = {}) {
@@ -71,6 +85,19 @@ export class GameScene {
     this.triggered = new Set();
     this.finishtable = null;
     this.started = false;
+    // NEW: Notes system (floating notes above PIP / on-screen notes)
+    this.notes = []; // { text, x, y, t, life, color, mood }
+    this.noteTimer = 0;
+    // NEW: Gem spawning
+    this.gemTimer = 0;
+    this.gems = []; // { x, y, t, life, collected }
+    // NEW: Challenge mission state
+    this.challengeMode = false;
+    this.activeChallenge = null;
+    this.activeChallengeMission = null;
+    this.challengeStartTime = 0;
+    // NEW: Shop
+    this.shop = null;
   }
 
   get mission() {
@@ -264,6 +291,36 @@ export class GameScene {
     }
     this._checkDoors();
     this._updatePrompt();
+    this._updateNotes(dt);
+    this._updateGems(dt);
+  }
+
+  // ---- challenge hub interaction ----------------------------------------
+  _interact(target) {
+    const id = target.id;
+    const pan = Math.max(-0.7, Math.min(0.7, (target.x - this.player.x) / 160));
+    this.lastInteractPan = pan;
+    this.app.audio.sfx('ui_confirm', { volume: 0.5, pan });
+    if (id === 'survey_node') return this._startContractPuzzle();
+    if (id === 'net_uplink') return this._openJournal(3);
+    if (id === 'bio2_specimen') return this._readRecord('E08');
+    if (id === 'obs_lens') return this._readRecord('E09');
+    if (id === 'sig_terminal') return this._missionTerminal('m1', 'pulse', LINES.m1Warm, 'TERMINAL 1');
+    if (id === 'bio_terminal') return this._missionTerminal('m2', 'compare', LINES.m2Warm, 'TERMINAL 2');
+    if (id === 'arch_reader') return this._missionTerminal('m3', 'rhythm', LINES.m3Warm, 'TERMINAL 3');
+    if (id === 'core_terminal') return this._coreTerminal();
+    if (id === 'ops_power') return this._powerPanel();
+    if (id === 'arch_shelf_a') return this._readRecord('E04');
+    if (id === 'arch_shelf_b') return this._readRecord('E05');
+    if (id === 'arch_shelf_c') return this._readRecord('E06');
+    if (id === 'challenge_hub') return this._openChallengeHub();
+    if (id === 'shop_terminal') return this._openShop();
+    const pages = FLAVOR[id];
+    if (pages) {
+      this._seq([{ dialogue: pages }]);
+      return;
+    }
+    this._seq([{ dialogue: [{ text: 'Nothing here responds.', mood: 'idle' }] }]);
   }
 
   _ambientMood() {
@@ -1083,6 +1140,186 @@ export class GameScene {
     this.app.audio.sfx('hint');
     this._seq([{ dialogue: pages, title: `PIP · HINT ${level}/3` }]);
   }
+  // ---- notes system -----------------------------------------------------
+  addNote(text, x, y, life = 2.5, color = C.cyan, mood = 'talk') {
+    this.notes.push({ text, x, y, t: 0, life, color, mood });
+    this.app.audio.pipVoice(mood, { step: this.notes.length, volume: 0.6 });
+    this.pip.setMood(mood, 1.5);
+  }
+
+  _updateNotes(dt) {
+    for (const n of this.notes) {
+      n.t += dt;
+      n.y -= dt * 20;
+    }
+    this.notes = this.notes.filter((n) => n.t < n.life);
+  }
+
+  _drawNotes(ctx, cam) {
+    if (this.notes.length === 0) return;
+    for (const n of this.notes) {
+      const a = Math.min(1, n.t * 4) * Math.min(1, (n.life - n.t) * 3);
+      if (a <= 0) continue;
+      const bx = Math.round(n.x - cam.x);
+      const by = Math.round(n.y - cam.y);
+      const w = font.measure(n.text) + 10;
+      const x = Math.max(4, Math.min(384 - w - 4, bx - w / 2));
+      const y = Math.max(24, by - 24);
+      ctx.globalAlpha = a;
+      px(ctx, x + 1, y + 1, w, 12, withAlpha(C.ink, 0.5));
+      px(ctx, x, y, w, 12, C.ink);
+      px(ctx, x, y, w, 1, withAlpha(n.color, 0.8));
+      px(ctx, x, y, 2, 12, withAlpha(n.color, 0.9));
+      font.draw(ctx, n.text, x + 6, y + 3, { color: C.bone });
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---- drawing ----------------------------------------------------------
+// ---- gem system -------------------------------------------------------
+  _spawnGemInRoom() {
+    const room = this.room;
+    if (!room) return;
+    const tries = 8;
+    for (let i = 0; i < tries; i++) {
+      const gx = 40 + Math.random() * (room.width - 80);
+      const gy = room.wallH + 40 + Math.random() * (room.height - room.wallH - 80);
+      if (room.isSolidAt(gx, gy, 6, 6)) continue;
+      const nearPlayer = Math.hypot(gx - this.player.x, gy - this.player.y) < 40;
+      if (nearPlayer) continue;
+      this.gems.push({
+        x: gx, y: gy, t: 0, life: 45,
+        color: Math.random() < 0.15 ? C.amberLite : C.cyanBright,
+        rare: Math.random() < 0.15,
+      });
+      break;
+    }
+  }
+
+  _updateGems(dt) {
+    this.gemTimer += dt;
+    if (this.gemTimer > 25 + Math.random() * 20 && this.gems.length < 3) {
+      this._spawnGemInRoom();
+      this.gemTimer = 0;
+    }
+    for (const g of this.gems) g.t += dt;
+    this.gems = this.gems.filter((g) => g.t < g.life);
+    for (const g of this.gems) {
+      const d = Math.hypot(this.player.x - g.x, this.player.y - g.y);
+      if (d < 20) {
+        const amount = g.rare ? 3 : 1;
+        this.save.gems = (this.save.gems || 0) + amount;
+        this.save.totalGemsFound = (this.save.totalGemsFound || 0) + amount;
+        this.save.statistics = this.save.statistics || {};
+        this.save.statistics.totalInteractions++;
+        this.addNote(g.rare ? 'RARE GEM FOUND! +3' : 'GEM FOUND! +1', g.x, g.y, 2,
+          g.rare ? C.amberLite : C.cyanBright, g.rare ? 'surprise' : 'curious');
+        this.app.audio.sfx('discovery', { volume: 0.5 });
+        g.collected = true;
+      }
+    }
+    this.gems = this.gems.filter((g) => !g.collected);
+  }
+
+  _drawGems(ctx, cam) {
+    for (const g of this.gems) {
+      if (g.collected) continue;
+      const p = (this.time * 4) % 1;
+      const sx = Math.round(g.x - cam.x);
+      const sy = Math.round(g.y - cam.y - Math.sin(this.time * 3) * 2);
+      const a = 0.6 + 0.4 * Math.sin(this.time * 6);
+      const r = Math.round(3 + p * 4);
+      ctx.globalAlpha = a;
+      circleRing(ctx, sx, sy, r, withAlpha(g.color, 0.5));
+      px(ctx, sx, sy, 2, 2, g.color);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---- SUDO points ------------------------------------------------------
+  awardSudo(amount, reason) {
+    this.save.sudoPoints = (this.save.sudoPoints || 0) + amount;
+    this.save.totalSudoEarned = (this.save.totalSudoEarned || 0) + amount;
+    this.addNote(`SUDO +${amount}`, this.player.x, this.player.y - 30, 2, C.amber, 'proud');
+    this.app.audio.sfx('objective');
+    this._checkAchievements();
+  }
+
+  // ---- challenge missions -----------------------------------------------
+  _openChallengeHub() {
+    this.mode = 'challenge';
+    this._seq([{ dialogue: [{ text: 'CHALLENGE HUB ONLINE. Select a challenge deck to begin field simulations.', mood: 'talk' }], title: 'PIP · CHALLENGES' }]);
+  }
+
+  _startChallengeMission(challengeId, missionNum) {
+    const challenge = challengeForId(challengeId);
+    if (!challenge) return;
+    const missions = challengeMissions(challengeId);
+    const mission = missions.find((m) => m.missionNum === missionNum);
+    if (!mission) return;
+    this.challengeMode = true;
+    this.activeChallenge = challenge;
+    this.activeChallengeMission = mission;
+    this.challengeStartTime = this.time;
+    this.mode = 'puzzle';
+    this.puzzleKind = 'challenge';
+    const Klass = { pulse: PulsePuzzle, compare: ComparePuzzle, rhythm: RhythmPuzzle }[mission.kind];
+    if (!Klass) return;
+    this.puzzle = new Klass(this.app, {
+      title: `CHALLENGE · ${challenge.title}`,
+      subtitle: `M${mission.missionNum} · ${mission.title}`,
+      help: mission.help,
+      hintText: 'Sweep the gate, filter the noise, and lock the required peaks.',
+      seed: (challengeId.charCodeAt(1) * 131 + missionNum * 71) >>> 0,
+      period: mission.period,
+      bursts: mission.bursts,
+      first: mission.first,
+      targetLocks: mission.targetLocks,
+      filter: false,
+    });
+    this.puzzle.onFinish = () => this._challengeMissionSolved();
+    this.pip.setMood('think');
+    this.app.audio.sfx('terminal', { pan: this.lastInteractPan });
+    this.app.audio.sfx('scan', { pan: this.lastInteractPan, delay: 0.08, volume: 0.7 });
+    this.player.vx = 0; this.player.vy = 0;
+  }
+
+  _challengeMissionSolved() {
+    const mission = this.activeChallengeMission;
+    const challenge = this.activeChallenge;
+    if (!mission || !challenge) { this.puzzle = null; this.mode = 'play'; this.challengeMode = false; return; }
+    const timeSpent = this.time - this.challengeStartTime;
+    const perfect = timeSpent < 15 && this.puzzle?.solved;
+    const sudoReward = computeSudoReward(mission, timeSpent, perfect);
+    const stars = computeStars(timeSpent, perfect, mission.difficulty);
+    let gemAward = 0;
+    if (Math.random() < mission.gemChance) gemAward = mission.difficulty >= 4 ? 3 : mission.difficulty >= 3 ? 2 : 1;
+    this.awardSudo(sudoReward, `challenge_${mission.id}`);
+    if (gemAward > 0) {
+      this.save.gems = (this.save.gems || 0) + gemAward;
+      this.save.totalGemsFound = (this.save.totalGemsFound || 0) + gemAward;
+      this.addNote(`GEM +${gemAward}`, this.player.x, this.player.y - 30, 2.5, C.amberLite, 'surprise');
+    }
+    if (!this.save.challengeProgress) this.save.challengeProgress = {};
+    const cp = this.save.challengeProgress[challenge.id] || { currentMission: 0, completedMissions: [], unlocked: challenge.id === 'c1', stars: 0 };
+    if (!cp.completedMissions.includes(mission.id)) { cp.completedMissions.push(mission.id); cp.stars = Math.max(cp.stars || 0, stars); if (cp.currentMission < mission.missionNum) cp.currentMission = mission.missionNum; }
+    this.save.challengeProgress[challenge.id] = cp;
+    const statKey = `${challenge.id}_m${mission.missionNum}`;
+    if (!this.save.missionStats) this.save.missionStats = {};
+    this.save.missionStats[statKey] = { completions: (this.save.missionStats[statKey]?.completions || 0) + 1, bestTime: this.save.missionStats[statKey]?.bestTime ? Math.min(this.save.missionStats[statKey].bestTime, Math.floor(timeSpent)) : Math.floor(timeSpent), perfectRuns: (this.save.missionStats[statKey]?.perfectRuns || 0) + (perfect ? 1 : 0), sudoEarned: (this.save.missionStats[statKey]?.sudoEarned || 0) + sudoReward, gemsFound: (this.save.missionStats[statKey]?.gemsFound || 0) + gemAward };
+    this.save.statistics = this.save.statistics || {};
+    this.save.statistics.totalMissionsCompleted++; this.save.statistics.totalPuzzlesSolved++;
+    this.app.audio.sfx('solve');
+    this._autosave(); this._checkAchievements();
+    this.puzzle = null; this.mode = 'play'; this.challengeMode = false; this.activeChallenge = null; this.activeChallengeMission = null;
+    const msg = perfect ? 'PERFECT RUN!' : stars >= 2 ? 'EXCELLENT!' : stars >= 1 ? 'GOOD.' : 'COMPLETE.';
+    this._seq([{ discovery: { kind: 'brief', title: 'MISSION COMPLETE', subtitle: `${challenge.title} · M${mission.missionNum}`, tag: mission.id, body: `${msg} Earned ${sudoReward} SUDO points.${gemAward > 0 ? ` Found ${gemAward} gem${gemAward > 1 ? 's' : ''}.` : ''} Stars: ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, accent: C.cyan } }, () => { this.hud.toast(`SUDO +${sudoReward}${gemAward > 0 ? ` · GEM +${gemAward}` : ''}`, { accent: C.cyan, life: 5 }); this.hud.flashObjective(); } ]);
+  }
+
+  // ---- shop -------------------------------------------------------------
+  _openShop() { this.shop = new ShopScene(this.app, this.save); this.mode = 'shop'; this.app.audio.sfx('terminal'); }
+  _closeShop() { this.shop = null; this.mode = 'play'; this.app.audio.sfx('ui_back'); this._autosave(); }
+
   // ---- drawing ----------------------------------------------------------
   draw(ctx, app) {
     const shakeX = this.shake > 0 ? (Math.random() - 0.5) * this.shake * 2 : 0;
@@ -1095,6 +1332,7 @@ export class GameScene {
     this.room.drawAir(ctx, cam, this.time);
     this.room.drawAbove(ctx, cam, this.time);
     this._drawAtmosphere(ctx, app);
+    this._drawGems(ctx, cam);
     if (!this.discovery && !this.puzzle && !this.journal && !this.pause && !this.resonance) this._drawHud(ctx, app);
 
     if (this.resonance) this._drawResonance(ctx);
@@ -1104,8 +1342,10 @@ export class GameScene {
       this.puzzle.drawHint?.(ctx);
     }
     if (this.dialogue.open) this.dialogue.draw(ctx, this);
+    this._drawNotes(ctx, cam);
     if (this.journal) this.journal.draw(ctx, app);
     if (this.pause) this._drawPause(ctx, app);
+    if (this.shop) this.shop.draw(ctx, this);
     if (this.banner && !this.discovery && !this.puzzle && !this.journal && !this.pause) this._drawBanner(ctx);
     if (this.roomCard && !this.banner && !this.discovery && !this.puzzle && !this.journal && !this.pause) this._drawRoomCard(ctx);
     if (this.roomFade) this._drawRoomFade(ctx);

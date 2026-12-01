@@ -880,39 +880,69 @@ export class AudioEngine {
     if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;
     const base = { talk: 142, curious: 178, think: 112, surprise: 218, worry: 98, happy: 190, idle: 132 }[mood] || 142;
     const step = opts.step || 0;
-    const jitter = Math.sin(step * 1.73) * 0.055 + (Math.random() * 0.035 - 0.0175);
-    const pitch = Math.max(70, base * (1 + jitter));
     const t = this.ctx.currentTime + (opts.delay || 0);
     const pan = opts.pan || 0;
     const v = opts.volume == null ? 0.9 : opts.volume;
 
-    const osc = this.ctx.createOscillator();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(pitch, t);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(55, pitch * 0.72), t + 0.055);
+    // Robotic vocal tract: 3 formant bands that glide to simulate syllables.
+    const formants = mood === 'surprise' ? [900, 1600, 2600]
+      : mood === 'worry' ? [420, 900, 1600]
+      : mood === 'happy' ? [700, 1400, 2400]
+      : mood === 'think' ? [500, 1100, 2000]
+      : mood === 'curious' ? [600, 1300, 2200]
+      : [550, 1200, 2100];
 
-    const formant = this.ctx.createBiquadFilter();
-    formant.type = 'bandpass';
-    formant.frequency.setValueAtTime(mood === 'surprise' ? 1080 : mood === 'worry' ? 520 : 760, t);
-    formant.Q.value = 3.2;
+    const syllableDur = 0.055;
+    const syllables = 2 + (step % 3);
+    const jitter = Math.sin(step * 1.73) * 0.05;
 
-    const env = this.ctx.createGain();
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.linearRampToValueAtTime(0.013 * v, t + 0.005);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.058);
+    for (let s = 0; s < syllables; s++) {
+      const st = t + s * syllableDur;
+      const pitch = Math.max(70, base * (1 + jitter + Math.sin(s * 1.3) * 0.08));
+      const osc = this.ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(pitch, st);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(55, pitch * 0.78), st + syllableDur * 0.9);
 
-    osc.connect(formant);
-    formant.connect(env);
-    this._route(env, pan, 0.12);
-    osc.start(t);
-    osc.stop(t + 0.07);
+      // Formant filter glide
+      const f = formants[s % formants.length];
+      const formant = this.ctx.createBiquadFilter();
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(f * 0.8, st);
+      formant.frequency.exponentialRampToValueAtTime(f * 1.25, st + syllableDur * 0.9);
+      formant.Q.value = 3.6;
 
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, st);
+      env.gain.linearRampToValueAtTime(0.014 * v, st + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.0001, st + syllableDur);
+
+      osc.connect(formant);
+      formant.connect(env);
+      this._route(env, pan, 0.12);
+      osc.start(st);
+      osc.stop(st + syllableDur + 0.01);
+
+      // Consonant burst (plosive noise) at syllable start
+      if (s % 2 === 0) {
+        this._noise({
+          when: st,
+          dur: 0.012,
+          gain: 0.0035 * v,
+          type: 'highpass',
+          freq: 3200,
+          pan,
+        });
+      }
+    }
+
+    // Breath tail
     this._noise({
-      when: t,
-      dur: 0.009,
-      gain: 0.004 * v,
+      when: t + syllables * syllableDur,
+      dur: 0.06,
+      gain: 0.002 * v,
       type: 'highpass',
-      freq: 2600,
+      freq: 4000,
       pan,
     });
   }

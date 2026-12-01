@@ -48,6 +48,8 @@ export const ops = {
     { type: 'crate', x: 356, y: 262, solid: true, id: 'ops_crate2' },
     { type: 'table', x: 300, y: 232, solid: true, id: 'ops_table' },
     { type: 'jar', x: 310, y: 216, solid: false, opts: { color: C.green } },
+    { type: 'challenge_hub', x: 196, y: 100, solid: false, id: 'challenge_hub' },
+    { type: 'shop_terminal', x: 228, y: 220, solid: false, id: 'shop_terminal' },
   ],
   interactables: [
     { id: 'ops_holo', x: 228, y: 140, label: 'STATION OVERVIEW', radius: 32 },
@@ -57,6 +59,8 @@ export const ops = {
     { id: 'ops_board', x: 284, y: 84, label: 'CREW BOARD', radius: 26 },
     { id: 'ops_power', x: 436, y: 96, label: 'POWER PANEL', radius: 24 },
     { id: 'ops_plant', x: 104, y: 236, label: 'HYDROPONICS', radius: 20 },
+    { id: 'challenge_hub', x: 196, y: 100, label: 'CHALLENGE HUB', radius: 28 },
+    { id: 'shop_terminal', x: 228, y: 220, label: 'REQUISITIONS', radius: 26 },
   ],
   decals: [
     { kind: 'stencil', text: '07', x: 236, y: 218, scale: 3, alpha: 0.05, color: C.cyan },
