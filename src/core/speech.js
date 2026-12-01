@@ -5,18 +5,18 @@
 const ROBOT_VOICE = /robot|zarvox|trinoids|albert|whisper|cellos|bells|boing/i;
 
 const MOOD_PITCH = {
-  talk: 0.55,
-  idle: 0.5,
-  curious: 0.72,
-  think: 0.4,
-  surprise: 0.95,
-  worry: 0.3,
-  happy: 0.78,
-  proud: 0.68,
-  alert: 0.85,
-  sad: 0.28,
-  excited: 0.92,
-  sleep: 0.25,
+  talk: 0.35,
+  idle: 0.3,
+  curious: 0.45,
+  think: 0.28,
+  surprise: 0.6,
+  worry: 0.24,
+  happy: 0.5,
+  proud: 0.42,
+  alert: 0.55,
+  sad: 0.22,
+  excited: 0.55,
+  sleep: 0.2,
 };
 
 export function isPipSpeaker(name) {
@@ -94,9 +94,9 @@ export class RoboVoice {
         try {
           const u = new SpeechSynthesisUtterance(line);
           u.voice = this.voice;
-          u.pitch = MOOD_PITCH[mood] ?? 0.55;
-          u.rate = mood === 'think' ? 0.94 : mood === 'surprise' ? 1.08 : 1.0;
-          u.volume = Math.max(0.05, Math.min(1, (this.app.settings?.master ?? 0.8) * 0.92));
+          u.pitch = MOOD_PITCH[mood] ?? 0.35;
+          u.rate = mood === 'think' ? 0.86 : mood === 'surprise' ? 1.02 : 0.92;
+          u.volume = Math.max(0.05, Math.min(1, (this.app.settings?.master ?? 0.8) * 0.9));
           this.started = false;
           u.onstart = () => {
             this.started = true;
@@ -104,14 +104,18 @@ export class RoboVoice {
               clearTimeout(this._watch);
               this._watch = null;
             }
+            // Machine layer under the real words: stepped carrier and chassis buzz.
+            this.app.audio?.pipUnder?.(line, mood);
           };
           u.onend = () => {
             this.utting = false;
             this.utterance = null;
+            this.app.audio?.pipUnderStop?.();
           };
           u.onerror = () => {
             this.utting = false;
             if (this.utterance === u) this.utterance = null;
+            this.app.audio?.pipUnderStop?.();
             if (!this.started && this.utterance === null && !this._timer) this._fallback(line, mood);
           };
           this.utterance = u;
@@ -132,6 +136,7 @@ export class RoboVoice {
             } catch {
               /* nothing queued */
             }
+            this.app.audio?.pipUnderStop?.();
             this._fallback(line, mood);
           }, 500);
           return true;
@@ -172,6 +177,7 @@ export class RoboVoice {
   }
 
   stop() {
+    this.app.audio?.pipUnderStop?.();
     if (this._timer) {
       clearTimeout(this._timer);
       this._timer = null;

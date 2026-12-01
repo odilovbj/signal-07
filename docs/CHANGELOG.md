@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.1.1 — "Machine Register"
+
+PIP stops sounding like a person reading a line.
+
+### Changed
+- **Robot voice.** The platform voice runs at a much lower pitch and a flat
+  cadence, and now carries a machine layer underneath it: a stepped carrier per
+  word, a low chassis buzz with ring modulation, and intercom keying clicks.
+- **Formant fallback rebuilt** as a syllable machine: consonants get their own
+  noise bursts (sibilants, plosives, fricatives, nasals), vowels get hard-gated
+  formant tones on a stepped semitone grid, and a filtered hum runs under the
+  line. Pitch never glides, so it reads as hardware rather than a human murmur.
+
 ## 4.1.0 — "Chain Protocol"
 
 The voice and challenge-flow pass.

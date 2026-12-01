@@ -113,6 +113,8 @@ export class AudioEngine {
     this.musicWanted = 'title';
     this._lastSfx = Object.create(null);
     this._muted = false;
+    this._underBus = null;
+    this._underNodes = null;
     this.ambienceWanted = 'none';
     this.ambienceName = null;
     this.ambBus = null;
@@ -875,93 +877,297 @@ export class AudioEngine {
     }
   }
 
-  // Render a line of text as robotic syllables. Vowel groups pick the formant
-  // stack, word length sets the cadence and the mood sets the pitch register.
-  pipSay(text, mood = 'talk', opts = {}) {
-    if (!this.ctx || !this.available || this._muted) return;
-    if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;
-    const words = String(text)
+  // ---- machine speech -----------------------------------------------------
+  // PIP's voice uses one machine timbre in both modes: a flat, quantised pitch
+  // grid, hard-gated syllables, metallic upper partials, consonant noise bursts
+  // and a low chassis carrier. Nothing glides or breathes on purpose, so the
+  // line reads as hardware instead of a person reading text.
+  _robotWords(text, limit = 48) {
+    return String(text || '')
       .toUpperCase()
       .replace(/[^A-Z0-9 ]+/g, ' ')
       .split(/\s+/)
       .filter(Boolean)
-      .slice(0, 48);
-    if (!words.length) return;
+      .slice(0, limit);
+  }
+
+  _robotPitch(mood, step) {
     const base = {
-      talk: 138, curious: 172, think: 108, surprise: 210, worry: 96,
-      happy: 186, proud: 160, alert: 196, sad: 92, excited: 200, idle: 128,
-    }[mood] || 138;
+      talk: 118, curious: 136, think: 96, surprise: 154, worry: 88,
+      happy: 146, proud: 126, alert: 150, sad: 82, excited: 152,
+      idle: 112, sleep: 78,
+    }[mood] || 118;
+    // Stepped semitone ladder: the register jumps, it never slides.
+    const semis = [0, 2, 0, 4, 2, 0, 3, 2, 5, 2];
+    return base * Math.pow(2, semis[step % semis.length] / 12);
+  }
+
+  _robotSyllables(word) {
+    const out = [];
+    const re = /[AEIOUY]+/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(word))) {
+      out.push({ onset: word.slice(last, m.index), vowel: m[0], coda: '' });
+      last = m.index + m[0].length;
+    }
+    if (out.length) out[out.length - 1].coda = word.slice(last);
+    else out.push({ onset: word, vowel: '', coda: '' });
+    return out.slice(0, 4);
+  }
+
+  // Consonants are the part that makes machine speech read as words, so each
+  // one gets its own short burst instead of being skipped.
+  _robotConsonant(onset, t, pitch, v, pan) {
+    const letters = String(onset || '').replace(/[^A-Z]/g, '');
+    const count = Math.min(2, letters.length);
+    for (let i = 0; i < count; i++) {
+      const ch = letters[i];
+      const at = t + i * 0.028;
+      if (/[SZXC]/.test(ch)) {
+        this._noise({ when: at, dur: 0.05, gain: 0.008 * v, type: 'highpass', freq: 3600 + i * 900, q: 1.5, pan });
+        this._tone({ when: at, freq: 5600, dur: 0.025, type: 'sine', gain: 0.0016 * v, pan });
+      } else if (/[PTK]/.test(ch)) {
+        this._noise({ when: at, dur: 0.018, gain: 0.009 * v, type: 'bandpass', freq: 850 + i * 320, q: 1.2, pan });
+        this._tone({ when: at, freq: 170, endFreq: 118, dur: 0.035, type: 'sine', gain: 0.0045 * v, pan });
+      } else if (/[BDG]/.test(ch)) {
+        this._noise({ when: at, dur: 0.022, gain: 0.006 * v, type: 'bandpass', freq: 420, q: 1.8, pan });
+        this._tone({ when: at, freq: pitch * 0.5, dur: 0.05, type: 'square', gain: 0.005 * v, cutoff: 400, pan });
+      } else if (/[FVH]/.test(ch)) {
+        this._noise({ when: at, dur: 0.045, gain: 0.0055 * v, type: 'bandpass', freq: 1500 + i * 800, q: 2, pan });
+      } else if (/[MN]/.test(ch)) {
+        this._tone({ when: at, freq: pitch * 0.75, dur: 0.05, type: 'sine', gain: 0.007 * v, pan, send: 0.1 });
+      } else if (/[RLWJ]/.test(ch)) {
+        this._tone({ when: at, freq: pitch * 1.5, dur: 0.035, type: 'triangle', gain: 0.005 * v, pan });
+      } else {
+        this._noise({ when: at, dur: 0.02, gain: 0.005 * v, type: 'bandpass', freq: 1200, q: 1.5, pan });
+      }
+    }
+  }
+
+  _robotVowel(vowel, pitch, t, dur, v, pan) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const forms = {
+      A: [730, 1090], E: [530, 1840], I: [270, 2290],
+      O: [570, 840], U: [300, 870], Y: [300, 1800],
+    };
+    const f = forms[vowel[0]] || forms.A;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(pitch, t);
+    osc.frequency.setValueAtTime(pitch, t + dur);
+
+    const sub = ctx.createOscillator();
+    sub.type = 'square';
+    sub.frequency.setValueAtTime(pitch * 0.5, t);
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.25;
+    const subCut = ctx.createBiquadFilter();
+    subCut.type = 'lowpass';
+    subCut.frequency.value = 320;
+    sub.connect(subCut);
+    subCut.connect(subGain);
+
+    // ring modulation across the tone: the classic machine chatter
+    const trem = ctx.createGain();
+    trem.gain.value = 0.78;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 31 + (vowel.charCodeAt(0) % 9);
+    const lfoAmt = ctx.createGain();
+    lfoAmt.gain.value = 0.22;
+    lfo.connect(lfoAmt);
+    lfoAmt.connect(trem.gain);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.012 * v, t + 0.005);
+    env.gain.setValueAtTime(0.012 * v, t + dur * 0.78);
+    env.gain.linearRampToValueAtTime(0.0001, t + dur);
+
+    for (const [freq, q, level] of [[f[0], 6, 1], [f[1], 9, 0.5], [2600, 14, 0.22]]) {
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = freq;
+      band.Q.value = q;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      osc.connect(band);
+      band.connect(gain);
+      gain.connect(trem);
+    }
+    subGain.connect(trem);
+    trem.connect(env);
+    this._route(env, pan, 0.1);
+
+    osc.start(t);
+    sub.start(t);
+    lfo.start(t);
+    osc.stop(t + dur + 0.02);
+    sub.stop(t + dur + 0.02);
+    lfo.stop(t + dur + 0.02);
+  }
+
+  // Render a line of text as machine syllables: consonants become noise bursts,
+  // vowels become gated formant tones on the stepped pitch grid.
+  pipSay(text, mood = 'talk', opts = {}) {
+    if (!this.ctx || !this.available || this._muted) return;
+    if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;
+    const words = this._robotWords(text);
+    if (!words.length) return;
     const v = opts.volume == null ? 0.85 : opts.volume;
     const pan = opts.pan || 0;
-    const vowelForms = {
-      A: [730, 1090, 2440], E: [530, 1840, 2480], I: [270, 2290, 3010],
-      O: [570, 840, 2410], U: [300, 870, 2240], Y: [300, 1800, 2500],
-    };
-    const startedAt = this.ctx.currentTime;
-    let t = startedAt + 0.02;
+    const t0 = this.ctx.currentTime + 0.015;
+    let t = t0;
     let step = 0;
 
-    for (let wi = 0; wi < words.length; wi++) {
-      const word = words[wi];
-      const groups = word.match(/[AEIOUY]+/g) || ['A'];
-      const syllables = Math.min(3, groups.length);
-      for (let s = 0; s < syllables; s++) {
-        if (t - startedAt > 4.4) return;
-        const vowel = (groups[s] || 'A')[0];
-        const f = vowelForms[vowel] || vowelForms.A;
-        const dur = 0.052 + Math.min(0.028, word.length * 0.004);
-        const pitch = Math.max(64, base * (0.86 + 0.22 * Math.sin(step * 1.31) + (wi % 3) * 0.03));
-
-        const osc = this.ctx.createOscillator();
-        osc.type = step % 3 === 0 ? 'sawtooth' : 'square';
-        osc.frequency.setValueAtTime(pitch, t);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(56, pitch * 0.82), t + dur);
-
-        const env = this.ctx.createGain();
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.linearRampToValueAtTime(0.011 * v, t + 0.006);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-        for (const [freq, q, level] of [[f[0], 5, 1], [f[1], 7, 0.55], [f[2], 9, 0.22]]) {
-          const band = this.ctx.createBiquadFilter();
-          band.type = 'bandpass';
-          band.frequency.setValueAtTime(freq, t);
-          band.frequency.exponentialRampToValueAtTime(freq * 1.1, t + dur);
-          band.Q.value = q;
-          const gain = this.ctx.createGain();
-          gain.gain.value = level;
-          osc.connect(band);
-          band.connect(gain);
-          gain.connect(env);
+    for (const word of words) {
+      for (const syl of this._robotSyllables(word)) {
+        if (t - t0 > 4.4) break;
+        const pitch = this._robotPitch(mood, step);
+        if (syl.onset) this._robotConsonant(syl.onset, t, pitch, v, pan);
+        const lead = syl.onset ? 0.02 : 0;
+        if (syl.vowel) {
+          const dur = 0.06 + Math.min(0.05, syl.vowel.length * 0.024);
+          this._robotVowel(syl.vowel, pitch, t + lead, dur, v, pan);
+          t += lead + dur;
+        } else {
+          t += lead + 0.03;
         }
-
-        this._route(env, pan, 0.12);
-        osc.start(t);
-        osc.stop(t + dur + 0.01);
-
-        this._noise({
-          when: t,
-          dur: 0.009,
-          gain: 0.0032 * v,
-          type: 'highpass',
-          freq: 2400 + (step % 3) * 700,
-          pan,
-        });
-
+        if (syl.coda) {
+          this._robotConsonant(syl.coda, t, pitch, v, pan);
+          t += 0.045;
+        }
+        t += 0.012;
         step += 1;
-        t += dur + 0.026;
       }
-      t += 0.04 + (word.length > 6 ? 0.02 : 0);
+      t += 0.05;
+      if (t - t0 > 4.4) break;
     }
 
-    this._noise({
-      when: t,
-      dur: 0.05,
-      gain: 0.0018 * v,
-      type: 'highpass',
-      freq: 4200,
-      pan,
+    const total = Math.max(0.35, t - t0);
+    // chassis carrier: a low filtered buzz running under the whole line
+    const hum = this.ctx.createOscillator();
+    hum.type = 'square';
+    hum.frequency.value = 57;
+    const humCut = this.ctx.createBiquadFilter();
+    humCut.type = 'lowpass';
+    humCut.frequency.value = 240;
+    humCut.Q.value = 3;
+    const humEnv = this.ctx.createGain();
+    humEnv.gain.setValueAtTime(0.0001, t0);
+    humEnv.gain.linearRampToValueAtTime(0.0055 * v, t0 + 0.05);
+    humEnv.gain.setValueAtTime(0.0055 * v, t0 + total * 0.8);
+    humEnv.gain.linearRampToValueAtTime(0.0001, t0 + total);
+    hum.connect(humCut);
+    humCut.connect(humEnv);
+    this._route(humEnv, pan, 0);
+    hum.start(t0);
+    hum.stop(t0 + total + 0.02);
+
+    // intercom keying clicks on open and close
+    this._noise({ when: t0, dur: 0.02, gain: 0.004 * v, type: 'highpass', freq: 2800, pan });
+    this._noise({ when: t0 + total, dur: 0.03, gain: 0.003 * v, type: 'highpass', freq: 2400, pan });
+  }
+
+  // Machine layer played underneath the platform voice: stepped carrier ticks
+  // per word plus a low chassis buzz, so real words still read as a machine.
+  pipUnder(text, mood = 'talk', opts = {}) {
+    this.pipUnderStop();
+    if (!this.ctx || !this.available || this._muted) return;
+    if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;
+    const words = this._robotWords(text, 40);
+    if (!words.length) return;
+    const ctx = this.ctx;
+    const v = opts.volume == null ? 0.6 : opts.volume;
+    const pan = opts.pan || 0;
+    const t0 = ctx.currentTime + 0.01;
+    const total = Math.max(0.5, words.reduce((sum, w) => sum + 0.11 + Math.min(0.4, w.length * 0.05), 0));
+    const bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(this.sfxBus);
+    const nodes = [];
+
+    const carrier = ctx.createOscillator();
+    carrier.type = 'square';
+    carrier.frequency.value = 61;
+    const cut = ctx.createBiquadFilter();
+    cut.type = 'lowpass';
+    cut.frequency.value = 300;
+    cut.Q.value = 3.5;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(0.005 * v, t0 + 0.06);
+    env.gain.setValueAtTime(0.005 * v, t0 + total * 0.85);
+    env.gain.linearRampToValueAtTime(0.0001, t0 + total);
+    const ring = ctx.createOscillator();
+    ring.type = 'sine';
+    ring.frequency.value = 26;
+    const ringAmt = ctx.createGain();
+    ringAmt.gain.value = 0.0035 * v;
+    ring.connect(ringAmt);
+    ringAmt.connect(env.gain);
+    carrier.connect(cut);
+    cut.connect(env);
+    env.connect(bus);
+    carrier.start(t0);
+    ring.start(t0);
+    carrier.stop(t0 + total + 0.02);
+    ring.stop(t0 + total + 0.02);
+    nodes.push(carrier, ring);
+
+    let t = t0 + 0.03;
+    words.forEach((word, wi) => {
+      const dur = 0.09 + Math.min(0.3, word.length * 0.035);
+      const pitch = this._robotPitch(mood, wi) * 0.5;
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(pitch, t);
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 640 + (wi % 3) * 280;
+      band.Q.value = 2.4;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.0055 * v, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(band);
+      band.connect(g);
+      g.connect(bus);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+      nodes.push(osc);
+      this._noise({ when: t, dur: 0.014, gain: 0.0032 * v, type: 'highpass', freq: 3000, pan });
+      t += dur + 0.05;
     });
+
+    this._underBus = bus;
+    this._underNodes = nodes;
+  }
+
+  pipUnderStop() {
+    const nodes = this._underNodes;
+    const bus = this._underBus;
+    this._underNodes = null;
+    this._underBus = null;
+    if (!bus || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    try {
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0, now, 0.02);
+    } catch {
+      /* bus already gone */
+    }
+    if (nodes) {
+      nodes.forEach((n) => {
+        try {
+          n.stop(now + 0.12);
+        } catch {
+          /* already stopped */
+        }
+      });
+    }
   }
 
   pipVoice(mood = 'talk', opts = {}) {
