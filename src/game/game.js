@@ -654,31 +654,6 @@ export class GameScene {
     this.app.audio.sfx('power');
   }
   // ---- interaction ------------------------------------------------------
-  _interact(target) {
-    const id = target.id;
-    const pan = Math.max(-0.7, Math.min(0.7, (target.x - this.player.x) / 160));
-    this.lastInteractPan = pan;
-    this.app.audio.sfx('ui_confirm', { volume: 0.5, pan });
-    if (id === 'survey_node') return this._startContractPuzzle();
-    if (id === 'net_uplink') return this._openJournal(3);
-    if (id === 'bio2_specimen') return this._readRecord('E08');
-    if (id === 'obs_lens') return this._readRecord('E09');
-    if (id === 'sig_terminal') return this._missionTerminal('m1', 'pulse', LINES.m1Warm, 'TERMINAL 1');
-    if (id === 'bio_terminal') return this._missionTerminal('m2', 'compare', LINES.m2Warm, 'TERMINAL 2');
-    if (id === 'arch_reader') return this._missionTerminal('m3', 'rhythm', LINES.m3Warm, 'TERMINAL 3');
-    if (id === 'core_terminal') return this._coreTerminal();
-    if (id === 'ops_power') return this._powerPanel();
-    if (id === 'arch_shelf_a') return this._readRecord('E04');
-    if (id === 'arch_shelf_b') return this._readRecord('E05');
-    if (id === 'arch_shelf_c') return this._readRecord('E06');
-    const pages = FLAVOR[id];
-    if (pages) {
-      this._seq([{ dialogue: pages }]);
-      return;
-    }
-    this._seq([{ dialogue: [{ text: 'Nothing here responds.', mood: 'idle' }] }]);
-  }
-
   _missionTerminal(missionId, kind, warmLines, title) {
     if (this.mission?.id !== missionId) {
       const done = this.save.flags[MISSIONS[missionId].flag];

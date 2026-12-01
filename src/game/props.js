@@ -3,7 +3,8 @@
 // Every prop is anchored at its base (x = left, y = bottom) so it sorts
 // correctly against the player.
 import { C, mix, withAlpha } from '../art/palette.js';
-import { px, hline, vline, bevel, screws, circleFill, circleRing, dashedHLine, dither, hazardStripes } from '../art/pixel.js';
+import { px, hline, vline, bevel, screws, circleFill, circleRing, dashedHLine, dither, hazardStripes, radialLight } from '../art/pixel.js';
+import { font } from '../art/font.js';
 
 export const PROP_SPECS = {
   signal_desk: { w: 66, h: 44 },
