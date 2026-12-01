@@ -99,12 +99,12 @@ class App {
     this.changeScene(() => new TitleScene(this), { type: 'fade' });
   }
 
-  async startGame(save = null, { fresh = false } = {}) {
+  async startGame(save = null, { fresh = false, open = null } = {}) {
     const data = save || newSave();
     this.audio.unlock();
     try {
       const mod = await import('./game/game.js');
-      this.changeScene(() => new mod.GameScene(this, { save: data, fresh }), {
+      this.changeScene(() => new mod.GameScene(this, { save: data, fresh, open }), {
         type: 'pixel',
         sound: 'power',
         out: 0.4,

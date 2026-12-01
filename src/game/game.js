@@ -107,6 +107,8 @@ export class GameScene {
     // NEW: Shop
     this.shop = null;
     this.challengeHub = null;
+    this.pendingOpen = opts.open || null;
+    this.pendingOpenT = this.pendingOpen ? 0.5 : 0;
   }
 
   get mission() {
@@ -231,6 +233,18 @@ export class GameScene {
     if (this.banner) {
       this.banner.t += dt;
       if (this.banner.t > this.banner.dur) this.banner = null;
+    }
+
+    if (this.pendingOpen) {
+      this.pendingOpenT -= dt;
+      const clear = !this.dialogue.open && !this.discovery && !this.puzzle && !this.roomFade && !this.resonance;
+      if (this.pendingOpenT <= 0 && clear) {
+        const which = this.pendingOpen;
+        this.pendingOpen = null;
+        if (which === 'challenges') this._openChallengeHub();
+        else if (which === 'shop') this._openShop();
+        if (this.challengeHub || this.shop) return;
+      }
     }
 
     if (this.roomFade) {
@@ -558,6 +572,11 @@ export class GameScene {
     }
     if (id === 'ops' && !flags.ops_arrived) {
       flags.ops_arrived = true;
+    }
+    if (id === 'ops' && !flags.ops_terminals_seen) {
+      flags.ops_terminals_seen = true;
+      this.hud.toast('CHALLENGE HUB + REQUISITIONS ONLINE ON THIS DECK', { accent: C.cyan, life: 6 });
+      this.addNote('CHALLENGE HUB · DECK 2', this.player.x, this.player.y - 40, 3.2, C.cyanBright, 'curious');
     }
   }
 
@@ -1065,6 +1084,8 @@ export class GameScene {
       [
         { label: 'RESUME INVESTIGATION', action: () => this._closePause() },
         { label: 'FIELD JOURNAL', action: () => { this._closePause(); this._openJournal(); } },
+        { label: 'CHALLENGE ARCHIVE', action: () => { this._closePause(); this._openChallengeHub(); } },
+        { label: 'REQUISITIONS', action: () => { this._closePause(); this._openShop(); } },
         { label: 'SETTINGS', action: () => this._openPauseSettings() },
         { label: 'SAVE RECORD', action: () => { this._saveNow(true); this.app.audio.sfx('save'); this.pauseNote = 'RECORD SAVED'; } },
         { label: 'RETURN TO TITLE', action: () => { this._saveNow(true); this.app.quitToTitle(); } },

@@ -50,6 +50,7 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 | Journal | `Tab` |
 | Pause | `Esc` |
 | Menus | arrows + `E`, or mouse |
+| Challenge archive / shop | `Esc` → CHALLENGE ARCHIVE / REQUISITIONS, or from the title menu |
 
 ## What is in the game
 
