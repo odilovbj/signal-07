@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   master: 0.82,
   music: 0.62,
   sfx: 0.82,
+  pipVoice: true,
   reducedMotion: false,
   screenShake: true,
   textSpeed: 'normal', // slow | normal | fast | instant
@@ -33,6 +34,7 @@ export function sanitizeSettings(raw) {
     master: clamp01(raw.master, d.master),
     music: clamp01(raw.music, d.music),
     sfx: clamp01(raw.sfx, d.sfx),
+    pipVoice: typeof raw.pipVoice === 'boolean' ? raw.pipVoice : d.pipVoice,
     reducedMotion: typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : d.reducedMotion,
     screenShake: typeof raw.screenShake === 'boolean' ? raw.screenShake : d.screenShake,
     textSpeed: Object.prototype.hasOwnProperty.call(TEXT_SPEED_CPS, raw.textSpeed) ? raw.textSpeed : d.textSpeed,

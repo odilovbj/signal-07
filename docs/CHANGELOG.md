@@ -1,5 +1,29 @@
 # Changelog
 
+## 4.0.0 — "SUDO Protocol"
+
+The economy and voice pass.
+
+### Added
+- **PIP speaks its lines aloud**: the platform speech synthesiser is driven at a
+  low pitch and machine cadence, with a synthesized formant fallback that reads
+  word rhythm when no system voice is installed. A `PIP ROBOT VOICE` toggle sits
+  in settings and every line stops cleanly on page change or scene exit.
+- **Challenge Hub**: thirty decks of five or six missions (160 runs) with
+  sequential deck and mission unlocks, star ratings, best times and clear
+  progress. Missions launch the real puzzle terminals from the hub screen.
+- **SUDO payouts** from base value, speed, accuracy, stars and first clear, plus
+  a deck-completion bonus and a 25% amplifier upgrade.
+- **Gems**: random mission drops and collectable crystals that spawn in rooms,
+  persist their spawn timers, and occasionally appear rare (worth three).
+- **Requisitions shop**: skins, PIP chassis, crew outfits and upgrades, bought
+  with gems and SUDO, equipped immediately and persisted.
+- **Notes and emotions**: world annotations for SUDO, gems, deck clears and
+  shop purchases, with proud/excited/surprised PIP reactions.
+
+### Removed
+- Transmission Mode, its scene, title entry, keys, tests and documentation.
+
 ## 3.4.0 — "PIP Alive"
 
 The companion-performance pass.

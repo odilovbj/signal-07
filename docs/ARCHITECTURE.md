@@ -23,7 +23,9 @@
 | Network | `data/network.js`, `data/investigations.js` | facilities, unlocks, research levels, achievements, deterministic field work |
 | Progression | `missions.js`, `game.js` | mission predicates, door locks, objectives, save triggers |
 | Puzzles | `puzzles/base.js`, `pulse.js`, `compare.js`, `rhythm.js` | terminal chrome and three interactive mechanics |
-| Screens | `title.js`, `settings.js`, `info.js`, `journal.js`, `network.js`, `transmission.js`, `ending.js` | menus, network preview, presentation, field journal, finale |
+| Voice | `core/speech.js`, `core/audio.js` | robotic speech synthesis plus a formant fallback |
+| Screens | `title.js`, `settings.js`, `info.js`, `journal.js`, `network.js`, `ending.js` | menus, network preview, field journal, finale |
+| Economy | `challenges.js`, `screens/challenges.js`, `screens/shop.js` | thirty challenge decks, SUDO/gem payouts, requisitions |
 
 ## Game loop and state
 

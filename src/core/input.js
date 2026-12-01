@@ -17,13 +17,10 @@ const KEY_ACTIONS = {
   Escape: ['pause', 'cancel'],
   Tab: ['archive'],
   KeyM: ['map'],
-  KeyT: ['transmission'],
   KeyH: ['hint'],
   KeyP: ['play'],
   KeyR: ['reset'],
   KeyF: ['fullscreen'],
-  KeyN: ['notes'],
-  KeyO: ['auto'],
   ShiftLeft: ['run'],
   ShiftRight: ['run'],
 };

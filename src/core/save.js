@@ -183,6 +183,7 @@ function sanitizeMissionStats(raw) {
       perfectRuns: Number.isFinite(value.perfectRuns) ? Math.max(0, Math.floor(value.perfectRuns)) : 0,
       sudoEarned: Number.isFinite(value.sudoEarned) ? Math.max(0, Math.floor(value.sudoEarned)) : 0,
       gemsFound: Number.isFinite(value.gemsFound) ? Math.max(0, Math.floor(value.gemsFound)) : 0,
+      stars: Number.isFinite(value.stars) ? Math.max(0, Math.min(3, Math.floor(value.stars))) : 0,
     };
   }
   return out;

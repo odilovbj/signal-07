@@ -875,6 +875,95 @@ export class AudioEngine {
     }
   }
 
+  // Render a line of text as robotic syllables. Vowel groups pick the formant
+  // stack, word length sets the cadence and the mood sets the pitch register.
+  pipSay(text, mood = 'talk', opts = {}) {
+    if (!this.ctx || !this.available || this._muted) return;
+    if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;
+    const words = String(text)
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]+/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 48);
+    if (!words.length) return;
+    const base = {
+      talk: 138, curious: 172, think: 108, surprise: 210, worry: 96,
+      happy: 186, proud: 160, alert: 196, sad: 92, excited: 200, idle: 128,
+    }[mood] || 138;
+    const v = opts.volume == null ? 0.85 : opts.volume;
+    const pan = opts.pan || 0;
+    const vowelForms = {
+      A: [730, 1090, 2440], E: [530, 1840, 2480], I: [270, 2290, 3010],
+      O: [570, 840, 2410], U: [300, 870, 2240], Y: [300, 1800, 2500],
+    };
+    const startedAt = this.ctx.currentTime;
+    let t = startedAt + 0.02;
+    let step = 0;
+
+    for (let wi = 0; wi < words.length; wi++) {
+      const word = words[wi];
+      const groups = word.match(/[AEIOUY]+/g) || ['A'];
+      const syllables = Math.min(3, groups.length);
+      for (let s = 0; s < syllables; s++) {
+        if (t - startedAt > 4.4) return;
+        const vowel = (groups[s] || 'A')[0];
+        const f = vowelForms[vowel] || vowelForms.A;
+        const dur = 0.052 + Math.min(0.028, word.length * 0.004);
+        const pitch = Math.max(64, base * (0.86 + 0.22 * Math.sin(step * 1.31) + (wi % 3) * 0.03));
+
+        const osc = this.ctx.createOscillator();
+        osc.type = step % 3 === 0 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(pitch, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(56, pitch * 0.82), t + dur);
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.011 * v, t + 0.006);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        for (const [freq, q, level] of [[f[0], 5, 1], [f[1], 7, 0.55], [f[2], 9, 0.22]]) {
+          const band = this.ctx.createBiquadFilter();
+          band.type = 'bandpass';
+          band.frequency.setValueAtTime(freq, t);
+          band.frequency.exponentialRampToValueAtTime(freq * 1.1, t + dur);
+          band.Q.value = q;
+          const gain = this.ctx.createGain();
+          gain.gain.value = level;
+          osc.connect(band);
+          band.connect(gain);
+          gain.connect(env);
+        }
+
+        this._route(env, pan, 0.12);
+        osc.start(t);
+        osc.stop(t + dur + 0.01);
+
+        this._noise({
+          when: t,
+          dur: 0.009,
+          gain: 0.0032 * v,
+          type: 'highpass',
+          freq: 2400 + (step % 3) * 700,
+          pan,
+        });
+
+        step += 1;
+        t += dur + 0.026;
+      }
+      t += 0.04 + (word.length > 6 ? 0.02 : 0);
+    }
+
+    this._noise({
+      when: t,
+      dur: 0.05,
+      gain: 0.0018 * v,
+      type: 'highpass',
+      freq: 4200,
+      pan,
+    });
+  }
+
   pipVoice(mood = 'talk', opts = {}) {
     if (!this.ctx || !this.available || this._muted) return;
     if (this.ctx.state !== 'running' || this.settings.sfx <= 0.001) return;

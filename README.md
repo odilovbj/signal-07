@@ -6,9 +6,12 @@ damaged biological signals, and discover what "THE SILENCE" really was.
 
 **Find the signal. Restore the truth.**
 
-**v3.4 "PIP Alive" update:** PIP now speaks in a synthesized robotic voice,
-annotates its mood above the world, and uses expressive eye/brow/fin animation.
-Transmission Mode and the v3.0 Lumen Network expansion remain included.
+**v4.0 "SUDO Protocol" update:** PIP speaks its lines aloud in a robotic voice,
+annotates its mood above the world and reacts with expressive eye/brow/fin
+animation. The station now runs a thirty-challenge simulation archive (five or
+six missions each), pays SUDO points based on speed, accuracy and progress,
+scatters gems through the decks, and opens a requisitions shop for skins, PIP
+chassis, crew outfits and station upgrades. Transmission Mode has been removed.
 
 
 ![SIGNAL 07 title screen](docs/media/title.png)
@@ -73,6 +76,17 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 - **Repeatable field investigations:** a JOBS board with four investigation
   categories, deterministic targets and difficulty, seeded pulse surveys, and
   research XP/credits awarded exactly once. Accepted work survives refresh.
+- **The thirty-challenge archive:** a Challenge Hub terminal on Deck 2 opens
+  thirty simulation decks (five or six missions each, 160 runs total). Missions
+  unlock in order, pay SUDO for base value plus a speed, accuracy, star and
+  first-clear bonus, and occasionally drop gems. Clearing a deck pays a
+  completion bonus, guarantees gems and unlocks the next deck.
+- **Random gem pickups:** gems spawn in the decks over time as small violet
+  crystals with a light halo. Walk over one to collect it; rare gems are worth
+  three. The Gem Resonator upgrade doubles spawn frequency.
+- **SUDO Requisitions shop:** spend gems and SUDO on six field outfits, five PIP
+  chassis skins, four recruitable crew characters and four station upgrades.
+  Purchases equip instantly and all of it persists in the save.
 - **Research progression:** levels every 80 XP, credits, a scanner upgrade that
   starts surveys filtered, recovered transmission fragments and five persistent
   achievements.
@@ -96,25 +110,22 @@ for a desktop browser with a keyboard and mouse; touch controls are not included
 - **Accessibility**: reduced motion, screen-shake toggle, text speed, high
   contrast UI, interaction highlights and independent volume sliders.
 
-## Transmission Mode
+## Challenge Hub, SUDO and gems
 
-At the very bottom of the title screen, **TRANSMISSION MODE — 3-MINUTE PROJECT
-PRESENTATION** opens a six-scene cinematic built from the real game. It is an
-in-engine presentation, not a separate website, and it never reads or writes
-story progress.
+On Deck 2, the **CHALLENGE HUB** terminal (and the **REQUISITIONS** terminal
+beside it) run the post-story economy:
 
-- `T` or click the title button to start.
-- `←` / `→` or `Space` to change scenes.
-- In scene 4, press `E` to play the actual live L-07 signal survey. `Esc` exits
-  the demo back to the presentation.
-- `N` presenter notes (hidden by default).
-- `O` auto-advance toggle.
-- `M` mute, `F` fullscreen, `R` restart from scene 1.
-- `Esc` returns to the title screen. Saves are untouched.
-
-The presentation lasts approximately three minutes at the authored durations and
-uses real captures of Station 07, the Biosphere, the Observatory, the signal
-puzzles, the network, the investigation board and the First Resonance.
+- **30 challenges**, grouped PLEDGE → PROTOCOL → DECK ONE → DECK TWO → FINAL
+  FRONTIER. Every deck holds 5 missions; the six-mission final decks are longer.
+- Missions unlock in order. `E` launches the selected simulation in a live
+  puzzle terminal, not a menu mock-up.
+- **SUDO payout** = base value + speed bonus (decays over the run) + accuracy
+  bonus (3-star run) + star bonus + first-clear bonus. Deck completion adds a
+  large bonus. The SUDO Amplifier upgrade adds 25%.
+- **Gems** drop at random from missions and spawn as collectable crystals in
+  rooms; rare crystals are worth three. Gems buy permanent skins and crew.
+- Purchases apply immediately: the player sprite, PIP chassis and station
+  upgrades are all live in the world.
 
 | | |
 | --- | --- |
@@ -125,7 +136,6 @@ puzzles, the network, the investigation board and the First Resonance.
 | ![Signal memory archive](docs/media/signals.png) | ![Three-tier PIP hint](docs/media/hint.png) |
 | ![Lumen Network](docs/media/network.png) | ![Network preview](docs/media/network-preview.png) |
 | ![The Observatory](docs/media/observatory.png) | ![Investigation board](docs/media/jobs.png) |
-| ![The Biosphere](docs/media/biosphere.png) | ![Transmission Mode](docs/media/transmission-mode.png) |
 
 ## Technology
 
@@ -153,7 +163,8 @@ src/
     props.js               procedural station furniture and machines
     dialogue.js, hud.js    in-world narrative UI
     puzzles/               pulse, compare, rhythm + terminal chrome
-    screens/               title, settings, info, journal, discovery, ending
+    screens/               title, settings, info, journal, discovery, ending,
+                           shop, challenges
   data/script.js           story, evidence, flavour text
   data/signals.js          signal-memory records derived from progress
   data/network.js          facilities, unlocks, research, achievements
@@ -167,9 +178,9 @@ docs/                      design, elevation plan, architecture, QA, changelog, 
 ## Testing
 
 ```bash
-npm test             # 36 unit tests (Node)
+npm test             # 46 unit tests (Node)
 npm run check        # syntax + import + asset checks
-npm run test:e2e     # 35 UI + 19 playthrough + 13 network checks in Chromium
+npm run test:e2e     # 28 UI + 19 playthrough + 13 network checks in Chromium
 
 npm run test:e2e:ui  # UI flows only
 npm run test:e2e:network  # travel, jobs, rewards and persistence

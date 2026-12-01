@@ -18,9 +18,21 @@ const MOODS = {
   excited: { eye: C.cyanBright, glow: C.cyan, ring: C.tealLite, bob: 3.2 },
 };
 
+// Chassis skins. Mood still drives the eye and glow; the skin changes the
+// hull, fins and accent so shop purchases are visible in the world.
+export const PIP_SKINS = {
+  default: { fin: C.steel, hull: C.slate, hullLite: C.steel, hullTop: C.steelLite, hullEdge: C.mist, glow: C.cyan, trim: C.tealLite },
+  golden: { fin: C.amberDeep, hull: C.amberDark, hullLite: C.amberDeep, hullTop: C.amberLite, hullEdge: C.amberLite, glow: C.amber, trim: C.amberLite },
+  prototype: { fin: C.tealDeep, hull: C.tealDark, hullLite: C.teal, hullTop: C.tealLite, hullEdge: C.cyan, glow: C.tealLite, trim: C.cyan },
+  corrupted: { fin: C.violetDark, hull: C.violetDark, hullLite: C.violet, hullTop: C.violetLite, hullEdge: C.roseLite, glow: C.violet, trim: C.rose },
+  prime: { fin: C.steel, hull: C.ink, hullLite: C.slate2, hullTop: C.white, hullEdge: C.cyanBright, glow: C.cyanBright, trim: C.white },
+};
+
 export class Pip {
   constructor(x = 120, y = 140) {
     this.x = x;
+    this.skinId = 'default';
+    this.skin = PIP_SKINS.default;
     this.y = y;
     this.vx = 0;
     this.vy = 0;
@@ -34,6 +46,11 @@ export class Pip {
     this.orbit = 0;
     this.blink = 0;
     this.nextBlink = 2 + Math.random() * 3;
+  }
+
+  setSkin(id) {
+    this.skinId = PIP_SKINS[id] ? id : 'default';
+    this.skin = PIP_SKINS[this.skinId];
   }
 
   setMood(mood, seconds = 0) {
@@ -99,6 +116,7 @@ export class Pip {
   draw(ctx, cam, reducedMotion = false) {
     if (!this.visible) return;
     const m = MOODS[this.mood] || MOODS.idle;
+    const sk = this.skin || PIP_SKINS.default;
     const tilt = reducedMotion ? 0 : this.mood === 'curious' ? 1 : this.mood === 'worry' ? -1 : 0;
     const bx = Math.round(this.x - cam.x + tilt);
     const bob = reducedMotion ? 0 : Math.sin(this.phase * m.bob * 1.8) * 1.5;
@@ -111,26 +129,26 @@ export class Pip {
     ctx.fill();
 
     const g = ctx.createRadialGradient(bx, by, 0, bx, by, 20);
-    g.addColorStop(0, withAlpha(m.glow, 0.24));
-    g.addColorStop(1, withAlpha(m.glow, 0));
+    g.addColorStop(0, withAlpha(sk.glow || m.glow, 0.26));
+    g.addColorStop(1, withAlpha(sk.glow || m.glow, 0));
     ctx.fillStyle = g;
     ctx.fillRect(bx - 20, by - 20, 40, 40);
 
-    px(ctx, bx, by - 12, 1, 4, C.steel);
+    px(ctx, bx, by - 12, 1, 4, sk.fin);
     px(ctx, bx, by - 13, 1, 1, Math.sin(this.phase * 3.1) > 0.1 ? m.eye : C.slate2);
 
     for (const s of [-1, 1]) {
       const flap = reducedMotion ? 0 : Math.round(Math.sin(this.phase * (this.speaking ? 8 : 4) + (s > 0 ? 0 : 1.4)) * 1);
-      px(ctx, bx + s * 9, by - 1 + flap, 2, 4, C.steel);
-      px(ctx, bx + s * 9, by - 1 + flap, 1, 1, C.steelLite);
-      px(ctx, bx + s * 8, by + 2 + flap, 1, 1, m.ring);
+      px(ctx, bx + s * 9, by - 1 + flap, 2, 4, sk.fin);
+      px(ctx, bx + s * 9, by - 1 + flap, 1, 1, sk.hullTop);
+      px(ctx, bx + s * 8, by + 2 + flap, 1, 1, sk.trim || m.ring);
     }
 
     circleFill(ctx, bx, by, 7, C.ink);
-    circleFill(ctx, bx, by, 6, C.slate);
-    circleFill(ctx, bx, by - 1, 5, C.steel);
-    circleFill(ctx, bx - 1, by - 2, 3, C.steelLite);
-    px(ctx, bx - 3, by - 5, 5, 1, C.mist);
+    circleFill(ctx, bx, by, 6, sk.hull);
+    circleFill(ctx, bx, by - 1, 5, sk.hullLite);
+    circleFill(ctx, bx - 1, by - 2, 3, sk.hullTop);
+    px(ctx, bx - 3, by - 5, 5, 1, sk.hullEdge);
     px(ctx, bx - 6, by - 1, 1, 2, C.navy2);
 
     px(ctx, bx - 4, by - 2, 9, 5, C.ink);
@@ -237,11 +255,12 @@ export class Pip {
 
   drawPortrait(ctx, x, y, scale = 2) {
     const m = MOODS[this.mood] || MOODS.idle;
+    const sk = this.skin || PIP_SKINS.default;
     const s = scale;
     circleFill(ctx, x, y, 6 * s, C.ink);
-    circleFill(ctx, x, y, 5 * s, C.slate);
-    circleFill(ctx, x, y - s, 5 * s, C.steel);
-    px(ctx, x - 2 * s, y - 5 * s, 4 * s, s, C.steelLite);
+    circleFill(ctx, x, y, 5 * s, sk.hull);
+    circleFill(ctx, x, y - s, 5 * s, sk.hullLite);
+    px(ctx, x - 2 * s, y - 5 * s, 4 * s, s, sk.hullTop);
     px(ctx, x - 4 * s, y - 2 * s, 8 * s, 4 * s, C.ink);
     if (this.mood === 'happy') {
       px(ctx, x - 2 * s, y, s, s, m.eye);
@@ -267,10 +286,10 @@ export class Pip {
       px(ctx, x - 2 * s, y - s, 4 * s, 2 * s, m.eye);
       px(ctx, x - s, y - s, 2 * s, s, C.white);
     }
-    px(ctx, x, y - 9 * s, s, 2 * s, C.steel);
+    px(ctx, x, y - 9 * s, s, 2 * s, sk.fin);
     px(ctx, x, y - 10 * s, s, s, Math.sin(this.phase * 3) > 0 ? m.eye : C.slate2);
-    px(ctx, x - 7 * s, y - s, s, 2 * s, C.steel);
-    px(ctx, x + 7 * s, y - s, s, 2 * s, C.steel);
+    px(ctx, x - 7 * s, y - s, s, 2 * s, sk.fin);
+    px(ctx, x + 7 * s, y - s, s, 2 * s, sk.fin);
   }
 }
 

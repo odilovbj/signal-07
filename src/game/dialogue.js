@@ -4,12 +4,14 @@ import { font } from '../art/font.js';
 import { C, withAlpha } from '../art/palette.js';
 import { px, hline } from '../art/pixel.js';
 import { TEXT_SPEED_CPS } from '../core/settings.js';
+import { isPipSpeaker } from '../core/speech.js';
 
 const BOX_H = 62;
 
 export class Dialogue {
   constructor() {
     this.open = false;
+    this.voice = null;
     this.pages = [];
     this.index = 0;
     this.chars = 0;
@@ -24,6 +26,9 @@ export class Dialogue {
     this.portrait = 'pip';
     this.choices = null;
     this.voiceStep = 0;
+    if (this.voice && isPipSpeaker(this.speaker)) {
+      this.voice.speak(page.text || '', this.mood);
+    }
   }
 
   start(pages, opts = {}) {
@@ -62,6 +67,7 @@ export class Dialogue {
   }
 
   close() {
+    this.voice?.stop();
     this.open = false;
     const cb = this.onClose;
     this.onClose = null;
@@ -87,8 +93,10 @@ export class Dialogue {
         this.blipTimer -= dt;
         if (this.blipTimer <= 0) {
           this.blipTimer = 0.055;
-          if (this.speaker?.toUpperCase().includes('PIP') && audio?.pipVoice) {
-            audio.pipVoice(this.mood, { step: this.voiceStep++, volume: 0.72 });
+          if (isPipSpeaker(this.speaker)) {
+            if (!this.voice?.enabled && audio?.pipVoice) {
+              audio.pipVoice(this.mood, { step: this.voiceStep++, volume: 0.72 });
+            }
           } else {
             audio?.sfx('type', { volume: 0.5 });
           }

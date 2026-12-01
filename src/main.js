@@ -3,6 +3,7 @@
 import { createLoop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { AudioEngine } from './core/audio.js';
+import { RoboVoice } from './core/speech.js';
 import { loadSettings, persistSettings, sanitizeSettings } from './core/settings.js';
 import { loadSave, newSave } from './core/save.js';
 import { C } from './art/palette.js';
@@ -12,7 +13,7 @@ import { TitleScene } from './game/screens/title.js';
 
 const W = 384;
 const H = 216;
-const VERSION = '3.4.0';
+const VERSION = '4.0.0';
 
 
 
@@ -29,6 +30,7 @@ class App {
     this.version = VERSION;
     this.settings = loadSettings();
     this.audio = new AudioEngine(this.settings);
+    this.speech = new RoboVoice(this);
     this.input = new Input(canvas);
     this.scene = null;
     this.time = 0;
@@ -76,6 +78,7 @@ class App {
   }
 
   setScene(scene, immediate = false) {
+    this.speech?.stop();
     this.scene?.exit?.();
     this.scene = scene;
     this.scene?.enter?.(this);
@@ -130,6 +133,7 @@ class App {
     this.settings = sanitizeSettings({ ...this.settings, ...patch });
     persistSettings(this.settings);
     this.audio.setSettings(this.settings);
+    if (!this.settings.pipVoice) this.speech?.stop();
     this.scene?.onSettingsChanged?.(this.settings);
   }
 

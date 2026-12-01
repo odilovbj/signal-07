@@ -15,6 +15,7 @@ export class SettingsList {
       master: { key: 'master', label: 'MASTER VOLUME', kind: 'slider' },
       music: { key: 'music', label: 'MUSIC VOLUME', kind: 'slider' },
       sfx: { key: 'sfx', label: 'EFFECTS VOLUME', kind: 'slider' },
+      pipVoice: { key: 'pipVoice', label: 'PIP ROBOT VOICE', kind: 'toggle' },
       textSpeed: { key: 'textSpeed', label: 'TEXT SPEED', kind: 'choice', options: TEXT_SPEEDS },
       reducedMotion: { key: 'reducedMotion', label: 'REDUCED MOTION', kind: 'toggle' },
       screenShake: { key: 'screenShake', label: 'SCREEN SHAKE', kind: 'toggle' },
@@ -25,8 +26,8 @@ export class SettingsList {
       back: { key: 'back', label: 'BACK', kind: 'action', action: 'back' },
     };
     const order = opts.compact
-      ? ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'highContrast', 'back']
-      : ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'screenShake', 'highlightInteractables', 'highContrast', 'fullscreen', 'controls', 'back'];
+      ? ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'pipVoice', 'highContrast', 'back']
+      : ['master', 'music', 'sfx', 'textSpeed', 'reducedMotion', 'pipVoice', 'screenShake', 'highlightInteractables', 'highContrast', 'fullscreen', 'controls', 'back'];
     this.rows = order.map((id) => all[id]);
     this.onBack = opts.onBack || null;
     this.onControls = opts.onControls || null;
